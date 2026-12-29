@@ -26,6 +26,11 @@ the access its manifest grant gives it.
   DELETE /play-steps/{site} -> forget them after they failed, so the buddy finds the way again
   POST /buddy               -> open the buddy's hidden chat through ``ctx.chat_slots`` (``buddy.py``)
   POST /buddy/send          -> send the buddy one turn there
+  GET  /bot                 -> the DJ Bot's state (``bot.py``): not approved, none yet, or ready
+  POST /bot                 -> make the DJ Bot (``ctx.members.create``), the page's "Make a Bot"
+  POST /bot/ask             -> start one pick turn of the Bot (``ctx.members.run``)
+  GET  /bot/turns/{id}      -> that turn: running, done with its reply, or failed (the page asks the chat)
+  DELETE /bot/turns/{id}    -> stop it
   PUT  /playback            -> the song now in the tab, or the person's pause / play
   POST /playback/ended      -> claim one song's ending, so only one side wakes the buddy
   /playlists...             -> saved playlists, in their own file (``playlists.py``)
@@ -52,7 +57,7 @@ from typing import Any
 
 from aiohttp import web
 
-from . import _host, buddy, links, near, playlists, taste, verify
+from . import _host, bot, buddy, links, near, playlists, taste, verify
 from .play_request import reply_source
 from .store import (
     EXPLORE_LEVELS,
@@ -422,7 +427,9 @@ async def _handle_verify(request: web.Request, ctx: Any) -> web.Response:
     async with verify.http_fetch() as fetch:
         kept, dropped = await verify.verify_picks(picks, fetch, asked=asked, **avoid)
     await asyncio.to_thread(lambda: _store(ctx).record_verify(len(kept), sum(dropped.values())))
-    await _record_turn(request, ctx)
+    # Picks from the DJ Bot: ``bot.py`` counted that turn; the chat's newest reply is not theirs.
+    if body.get("bot") is not True:
+        await _record_turn(request, ctx)
     return web.json_response({"picks": kept, "dropped": dropped})
 
 
@@ -715,6 +722,11 @@ def register_routes(ctx: Any) -> list[_host.Route]:
         ),
         route("POST", "/buddy", _owner_only("open_buddy", buddy.handle_open)),
         route("POST", "/buddy/send", _owner_only("send_buddy", buddy.handle_send)),
+        route("GET", "/bot", _owner_only("read_bot", bot.handle_status)),
+        route("POST", "/bot", _owner_only("make_bot", bot.handle_create)),
+        route("POST", "/bot/ask", _owner_only("ask_bot", bot.handle_ask)),
+        route("GET", "/bot/turns/{id}", _owner_only("read_bot_turn", bot.handle_turn)),
+        route("DELETE", "/bot/turns/{id}", _owner_only("stop_bot_turn", bot.handle_cancel)),
         route("PUT", "/playback", _owner_only("playback", _handle_playback)),
         route("POST", "/playback/ended", _owner_only("playback_ended", _handle_ended)),
         # Saved playlists (playlists.py), each behind the same owner gate.

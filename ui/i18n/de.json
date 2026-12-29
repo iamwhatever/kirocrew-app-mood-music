@@ -332,5 +332,16 @@
     "how_buddy": "Der Buddy öffnet nur Seiten, die an sind. Er kann diese Liste lesen, aber nicht ändern.",
     "how_add": "Beim Hinzufügen fragt Kiro Crew dich zuerst in einem eigenen Fenster. Ausschalten oder Entfernen wirkt sofort.",
     "how_new": "Auf einer neuen Seite findet der Buddy beim ersten Mal selbst den Weg. Seine gespeicherten Schritte bleiben für jede Seite getrennt."
+  },
+  "bot": {
+    "title": "DJ-Bot",
+    "approve": "Ein eigener DJ-Bot kann die Songs auswählen. Genehmige zuerst „Bots“ auf der Seite der App.",
+    "approve_button": "Seite der App öffnen",
+    "none": "Erstelle einen eigenen DJ-Bot, der die Songs auswählt. Er wählt nur aus, mit Websuche; die Songs laufen weiter hier. Nutze ihn auf dieser Seite.",
+    "make": "Bot erstellen",
+    "make_failed": "Kiro Crew hat den Bot nicht erstellt ({{code}}). Der Chat der App wählt wie bisher.",
+    "ready": "{{name}} wählt deine Songs. Nutze ihn auf dieser Seite: Sein eigener Chat hat keine Daten dieser App.",
+    "picking": "Dein DJ-Bot wählt Songs aus…",
+    "mark": "Bot"
   }
 }

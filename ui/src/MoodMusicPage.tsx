@@ -41,11 +41,11 @@
  * playable left.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type UIEvent } from 'react'
-import { ArrowDown, CornerDownRight, ExternalLink, Headphones, MessageCircleQuestion, Play, Send, ShieldCheck, Square, TriangleAlert, Volume2, Waves, WifiOff } from 'lucide-react'
+import { ArrowDown, Bot, CornerDownRight, ExternalLink, Headphones, MessageCircleQuestion, Play, Send, ShieldCheck, Square, TriangleAlert, Volume2, Waves, WifiOff } from 'lucide-react'
 import { useAppApi, useChatLauncher, useNavigate } from '@kirocrew/app-sdk'
 import { Btn, EmptyState, ErrorNotice, PageHeader, SegmentedControl } from '@kirocrew/app-sdk/ui'
 import { t } from './i18n'
-import { createMoodApi, grantCause, latestReply, replyMark, sameReply, type GrantCause, type MoodState, type QueuedPick, type Verdict } from './api'
+import { createMoodApi, grantCause, latestReply, replyMark, sameReply, type BotInfo, type GrantCause, type MoodState, type QueuedPick, type Verdict } from './api'
 import Banner from './Banner'
 import BrowserControls from './BrowserControls'
 import BrowserView from './BrowserView'
@@ -67,7 +67,7 @@ import { promptSites, useSites } from './sites'
 import { PLAY_RECIPE, gateOf, hintFor, hostRunRecipe, playByRecipe, probeRecipes, SETTLE_MS, type RecipeGate, type RecipeTry } from './recipes'
 import type { PickSource } from './replyParse'
 import SongCard from './SongCard'
-import { activityKey, buddyStatus, conversation, liveSteps, pendingApproval, steerRequeued, turnError, type BuddyStatus } from './turnState'
+import { activityKey, beforeLines, buddyStatus, conversation, liveSteps, pendingApproval, steerRequeued, turnError, withBotTurns, type BuddyStatus } from './turnState'
 import { loadView, saveView, type PageView, type SavedPending, type Tab } from './pageMemory'
 
 const errMessage = (e: unknown): string => (e instanceof Error ? e.message : typeof e === 'string' ? e : '')
@@ -254,6 +254,12 @@ export default function MoodMusicPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [turnFailed, setTurnFailed] = useState('')
+  // The DJ Bot (`backend/bot.py`): null until read, or when the backend cannot say.
+  const [botInfo, setBotInfo] = useState<BotInfo | null>(null)
+  const botRef = useRef(botInfo)
+  botRef.current = botInfo
+  const [makingBot, setMakingBot] = useState(false)
+  const [botError, setBotError] = useState('')
   const [droppedAll, setDroppedAll] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissedRemember, setDismissedRemember] = useState('')
@@ -283,6 +289,8 @@ export default function MoodMusicPage() {
   // The last request sent, so a reply the page could not use can be asked again.
   const lastAskRef = useRef<string>('')
   const lastShownRef = useRef<string>('')
+  // Whether that request was a pick request (the DJ Bot's, once made).
+  const lastViaBotRef = useRef(false)
   // Memory ids behind the queue on screen; marked used once its picks land.
   const queueMemoryRef = useRef<string[]>([])
   const chipRef = useRef<MoodKey | null>(null)
@@ -292,6 +300,7 @@ export default function MoodMusicPage() {
 
   useEffect(() => {
     let live = true
+    void moodApi.bot().then(b => { if (live) setBotInfo(b) })
     moodApi.state().then(async s => {
       if (!live) return
       setState(s)
@@ -315,7 +324,11 @@ export default function MoodMusicPage() {
         // status shows and its reply is read. One whose reply the page already
         // queued, or that ended with nothing new, is over. One sent to another
         // chat (the listed one, before the move to the hidden chat) is not read here.
-        if (out && (!saved?.slotKey || saved.slotKey === key)) {
+        if (out?.bot) {
+          // A pick turn out on the DJ Bot: read it again (a lost one is asked of the chat).
+          momentRef.current = out.momentId
+          setPending(out)
+        } else if (out && (!saved?.slotKey || saved.slotKey === key)) {
           const source = replySource(latestReply(read))
           if (!read || read.running || turnError(read) || (!sameReply(out.baseline, read) && source !== s.last_source)) {
             momentRef.current = out.momentId
@@ -453,8 +466,28 @@ export default function MoodMusicPage() {
     [state?.memory],
   )
 
-  /** Send one turn to the buddy and start waiting for its reply. */
-  const ask = useCallback(async (message: string, shown: string, memoryIds: string[], play?: Pending['play'], say?: boolean, more?: Pending['more']) => {
+  /**
+   * Send one turn to the buddy and start waiting for its reply. *viaBot*: a pick
+   * request, which goes to the DJ Bot once the person made it; when the Bot cannot
+   * take it, it goes to the chat as before.
+   */
+  const ask = useCallback(async (message: string, shown: string, memoryIds: string[], play?: Pending['play'], say?: boolean, more?: Pending['more'], viaBot?: boolean) => {
+    lastViaBotRef.current = !!viaBot
+    const bot = botRef.current
+    if (viaBot && bot?.state === 'ready') {
+      const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => undefined) : undefined
+      // A Bot turn starts fresh: it gets the newest lines of the conversation the page shows.
+      const before = beforeLines(conversation(withBotTurns(read, bot.turns)))
+      const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0)
+      if (id) {
+        lastAskRef.current = message
+        lastShownRef.current = shown
+        setPending({ momentId: momentRef.current, baseline: '', memoryIds, text: shown, ...(say ? { say } : {}), bot: id })
+        stickRef.current = true
+        setAtBottom(true)
+        return
+      }
+    }
     const known = slotRef.current ?? (await moodApi.openSlot()).key
     // The reply already in the slot, so the poll waits for a NEW one.
     const before = await moodApi.getSlot(known).catch(() => undefined)
@@ -544,7 +577,8 @@ export default function MoodMusicPage() {
    * are in, so words that did not get in stay where they were typed.
    */
   const send = (kind: Kind, words: string, sent?: () => void) => {
-    if (!words) return
+    // A Bot turn takes no steer: words wait in the box until its picks are in.
+    if (!words || pending?.bot) return
     if (pending) {
       void steerIn(kind, words).then(ok => { if (ok) sent?.() })
       return
@@ -560,7 +594,7 @@ export default function MoodMusicPage() {
       const asked = fresh ?? state
       const { ids } = memorySummary(asked?.memory ?? [], asked?.profile)
       const nowPlaying = current ? { title: current.title, artist: current.artist } : null
-      await ask(buildRequest({ kind, text: words, state: asked, explore, stayOnly, nowPlaying }), words, ids, undefined, kind === 'say')
+      await ask(buildRequest({ kind, text: words, state: asked, explore, stayOnly, nowPlaying }), words, ids, undefined, kind === 'say', undefined, true)
     })
   }
 
@@ -599,6 +633,11 @@ export default function MoodMusicPage() {
   const moreLike = (pick: QueuedPick) => send('more', pick.artist ? `"${pick.title}" - ${pick.artist}` : `"${pick.title}"`)
 
   const stop = () => {
+    if (pending?.bot) {
+      setPending(p => (p ? { ...p, stopped: true } : p))
+      void moodApi.botStop(pending.bot).catch(() => undefined)
+      return
+    }
     const key = slotRef.current
     if (!key || !pending) return
     setPending(p => (p ? { ...p, stopped: true } : p))
@@ -626,6 +665,35 @@ export default function MoodMusicPage() {
     let lastMove = Date.now()
     let failingSince = 0
     const timer = setInterval(async () => {
+      if (pending.bot) {
+        if (!live) return
+        let turn
+        try {
+          turn = await moodApi.botTurn(pending.bot)
+          failingSince = 0
+          setOffline(false)
+        } catch {
+          if (!failingSince) failingSince = Date.now()
+          if (Date.now() - failingSince > OFFLINE_MS) setOffline(true)
+          return
+        }
+        if (!live || turn.status === 'running') return
+        live = false
+        setPending(null)
+        setStuck(false)
+        if (pending.stopped || turn.status === 'cancelled') { setNotice(t('chat.stopped')); return }
+        if (turn.status !== 'done' || !turn.reply) {
+          // Timed out, refused or lost: the same request goes to the chat, as without a Bot.
+          const again = lastAskRef.current
+          if (!again) { setError(turn.reason || 'unknown'); return }
+          void run(() => ask(again, pending.text, pending.memoryIds, undefined, pending.say))
+          return
+        }
+        const fresh = await moodApi.bot()
+        if (fresh) setBotInfo(fresh)
+        await applyPicks(pending, parseDjReply(turn.reply), replySource(turn.reply))
+        return
+      }
       const key = slotRef.current
       if (!key || !live) return
       let read
@@ -680,62 +748,70 @@ export default function MoodMusicPage() {
         if (parsed?.picks.length) await addRefill(parsed, source, turn.more.queueGen)
         return
       }
-      if (!parsed) { setError('unreadable'); return }
-      if (parsed.scene) {
-        // The buddy marked a big mood shift: its scene replaces the current one.
-        setScene(parsed.scene)
-      } else {
-        // No scene: keep the one on screen. Only the resting scene still follows the tags.
-        const tagLook = moodLookFor(parsed.moodTags)
-        if (!chipRef.current && tagLook !== 'neutral') setScene(s => (s.source === 'neutral' ? presetScene(tagLook) : s))
-      }
-      if (parsed.picks.length === 0) {
-        // A player command from the box: the page runs it once this turn is over.
-        if (parsed.action && parsed.action !== 'play') { setAction({ kind: parsed.action }); return }
-        // A question, or the buddy saying it found nothing good enough (with
-        // follow-ups), is an answer the conversation already shows.
-        if (!parsed.question && !parsed.followUps.length) {
-          if (parsed.dropped > 0) { setDroppedAll(parsed.dropped); setError('all_dropped') }
-          else setError('unreadable')
-        }
-        return
-      }
-      setChecking(true)
-      try {
-        // A song the person named in their own words may come back, even one played lately.
-        const checked = await moodApi.verifyPicks(parsed.picks, turn.say ? turn.text : undefined)
-        const dropped = parsed.dropped + Object.values(checked.dropped).reduce((a, b) => a + b, 0)
-        const recent = checked.dropped.recent ?? 0
-        if (checked.picks.length === 0) { setDroppedAll(dropped); setError(recent === dropped ? 'all_recent' : 'all_dropped'); return }
-        const notes = [
-          ...(dropped > recent ? [t('page.dropped', { count: dropped - recent })] : []),
-          ...(recent ? [t('page.dropped_recent', { count: recent })] : []),
-        ]
-        if (notes.length) setNotice(notes.join(' · '))
-        // A box message that brought songs was a feeling worth keeping as a moment.
-        const momentId = turn.say ? (await moodApi.addMoment(turn.text)).id : turn.momentId
-        // The song in the tab plays on through a new list: it stays the current
-        // one, kept aside, and its end moves on to the new list's first pick.
-        const playing = browserPickRef.current
-        const before = queueRef.current.find(p => p.id === playing)
-        const playsOn = !!playing && (songOn(crewRef.current) || playing === turn.play?.pickId)
-        const { queue: next } = await moodApi.setQueue({
-          source, moment_id: momentId || undefined, mood_tags: parsed.moodTags, picks: checked.picks,
-        })
-        queueMemoryRef.current = turn.memoryIds
-        if (playsOn) setHeld(h => before ?? h)
-        setState(await moodApi.state())
-        setCurrentId(playsOn ? playing : next[0]?.id ?? null)
-        // "Play this song now": the first pick goes straight to the browser.
-        if (parsed.action === 'play' && next[0]) setAction({ kind: 'play', pickId: next[0].id })
-      } catch (e) {
-        setError(errMessage(e) || 'unknown')
-      } finally {
-        setChecking(false)
-      }
+      await applyPicks(turn, parsed, source)
     }, POLL_MS)
     return () => { live = false; clearInterval(timer) }
   }, [pending, moodApi])
+
+  /**
+   * A reply's picks, from the chat or the DJ Bot: its scene, a player command, or
+   * picks checked and queued as the new list.
+   */
+  async function applyPicks(turn: Pending, parsed: DjReply | null, source: string) {
+    if (!parsed) { setError('unreadable'); return }
+    if (parsed.scene) {
+      // The buddy marked a big mood shift: its scene replaces the current one.
+      setScene(parsed.scene)
+    } else {
+      // No scene: keep the one on screen. Only the resting scene still follows the tags.
+      const tagLook = moodLookFor(parsed.moodTags)
+      if (!chipRef.current && tagLook !== 'neutral') setScene(s => (s.source === 'neutral' ? presetScene(tagLook) : s))
+    }
+    if (parsed.picks.length === 0) {
+      // A player command from the box: the page runs it once this turn is over.
+      if (parsed.action && parsed.action !== 'play') { setAction({ kind: parsed.action }); return }
+      // A question, or the buddy saying it found nothing good enough (with
+      // follow-ups), is an answer the conversation already shows.
+      if (!parsed.question && !parsed.followUps.length) {
+        if (parsed.dropped > 0) { setDroppedAll(parsed.dropped); setError('all_dropped') }
+        else setError('unreadable')
+      }
+      return
+    }
+    setChecking(true)
+    try {
+      // A song the person named in their own words may come back, even one played lately.
+      const checked = await moodApi.verifyPicks(parsed.picks, turn.say ? turn.text : undefined, !!turn.bot)
+      const dropped = parsed.dropped + Object.values(checked.dropped).reduce((a, b) => a + b, 0)
+      const recent = checked.dropped.recent ?? 0
+      if (checked.picks.length === 0) { setDroppedAll(dropped); setError(recent === dropped ? 'all_recent' : 'all_dropped'); return }
+      const notes = [
+        ...(dropped > recent ? [t('page.dropped', { count: dropped - recent })] : []),
+        ...(recent ? [t('page.dropped_recent', { count: recent })] : []),
+      ]
+      if (notes.length) setNotice(notes.join(' · '))
+      // A box message that brought songs was a feeling worth keeping as a moment.
+      const momentId = turn.say ? (await moodApi.addMoment(turn.text)).id : turn.momentId
+      // The song in the tab plays on through a new list: it stays the current
+      // one, kept aside, and its end moves on to the new list's first pick.
+      const playing = browserPickRef.current
+      const before = queueRef.current.find(p => p.id === playing)
+      const playsOn = !!playing && (songOn(crewRef.current) || playing === turn.play?.pickId)
+      const { queue: next } = await moodApi.setQueue({
+        source, moment_id: momentId || undefined, mood_tags: parsed.moodTags, picks: checked.picks,
+      })
+      queueMemoryRef.current = turn.memoryIds
+      if (playsOn) setHeld(h => before ?? h)
+      setState(await moodApi.state())
+      setCurrentId(playsOn ? playing : next[0]?.id ?? null)
+      // "Play this song now": the first pick goes straight to the browser.
+      if (parsed.action === 'play' && next[0]) setAction({ kind: 'play', pickId: next[0].id })
+    } catch (e) {
+      setError(errMessage(e) || 'unknown')
+    } finally {
+      setChecking(false)
+    }
+  }
 
   /**
    * The buddy's answer to a play request. Played: the tab now plays that song,
@@ -910,6 +986,8 @@ export default function MoodMusicPage() {
   const playPick = (pick: QueuedPick) => {
     setCurrentId(pick.id)
     if (!browserMode) return
+    // The DJ Bot is picking and the chat is free: the song plays once those picks are in.
+    if (pending?.bot) { if (!pending.stopped) setAction({ kind: 'play', pickId: pick.id }); return }
     if (pending && !pending.stopped) { void switchTo(pick); return }
     if (!pending && !busy) {
       stoppedRef.current = false
@@ -1164,12 +1242,28 @@ export default function MoodMusicPage() {
     })
   }
 
+  /** The person's "Make a Bot": the only way the DJ Bot is made. */
+  const makeBot = () => {
+    if (makingBot) return
+    setMakingBot(true)
+    setBotError('')
+    moodApi.makeBot()
+      .then(b => setBotInfo(b))
+      .catch(e => {
+        let code = 'unknown'
+        try { code = String((JSON.parse(String((e as { body?: unknown }).body)) as { code?: unknown }).code || code) } catch { /* not JSON */ }
+        setBotError(code)
+      })
+      .finally(() => setMakingBot(false))
+  }
+
   const openFullChat = () => { if (slotRef.current) openChat({ slotKey: slotRef.current }) }
 
   const retry = () => {
     const again = lastAskRef.current
     if (!again) return
-    void run(() => ask(again, lastShownRef.current, []))
+    const viaBot = lastViaBotRef.current
+    void run(() => ask(again, lastShownRef.current, [], undefined, undefined, undefined, viaBot))
   }
 
   const stopAndRetry = () => {
@@ -1199,9 +1293,13 @@ export default function MoodMusicPage() {
     </span>
   )
   const moving = !reduceMotion && !motionPaused
-  const status = pending || checking ? buddyStatus(slot, checking) ?? { phase: 'thinking' as const, searches: 0, pages: 0 } : null
-  const approval = pending ? pendingApproval(slot) : null
-  const lines = conversation(slot)
+  // A Bot turn shows no steps: only its reply comes back.
+  const botTurn = !!pending?.bot && !checking
+  const status = pending || checking
+    ? (botTurn ? null : buddyStatus(slot, checking)) ?? { phase: 'thinking' as const, searches: 0, pages: 0 }
+    : null
+  const approval = pending && !pending.bot ? pendingApproval(slot) : null
+  const lines = conversation(withBotTurns(slot, botInfo?.turns))
   const lastBuddy = [...lines].reverse().find(l => l.who === 'buddy')
   // A turn the page woke for a song does not close the buddy's last reply: its
   // question and follow-ups stay open, and an answer goes into that turn.
@@ -1214,7 +1312,8 @@ export default function MoodMusicPage() {
   const openQuestion = lastParsed?.question ?? ''
   // While the buddy works the box still sends, into its turn; not while a send is
   // on its way, or once Stop was pressed.
-  const canSend = !steering && (pending ? !pending.stopped : !busy)
+  // Nothing goes into a Bot turn: it takes no steer, so the box waits for its picks.
+  const canSend = !steering && (pending ? !pending.stopped && !pending.bot : !busy)
 
   // New rows in the record: follow them down, unless the person scrolled up.
   const recordKey = `${tab}|${lines.length}|${activityKey(slot)}|${status?.phase ?? ''}|${openQuestion}|${queue.length}|${!!approval}`
@@ -1245,6 +1344,28 @@ export default function MoodMusicPage() {
     setAtBottom(true)
     if (recordRef.current) toEnd(recordRef.current)
   }
+  // The DJ Bot: what it takes to make it, or that it picks now. Nothing on an
+  // older Kiro Crew, which goes on as before.
+  const botState = botInfo?.state
+  const botCard = botState === 'not_approved' || botState === 'none' || botState === 'ready' ? (
+    <section className="rounded-2xl border border-[var(--border)] px-3 py-2" style={CARD_STYLE} aria-label={t('bot.title')} data-testid={`mood-bot-${botState}`}>
+      <p className="flex items-start gap-1.5 text-xs text-[var(--muted)]">
+        <Bot size={13} aria-hidden="true" className="mt-[1px] shrink-0" />
+        <span>
+          {botState === 'ready' ? t('bot.ready', { name: botInfo?.name || t('bot.title') })
+            : botState === 'none' ? (botError ? t('bot.make_failed', { code: botError }) : t('bot.none'))
+              : t('bot.approve')}
+        </span>
+      </p>
+      {botState === 'none' && (
+        <div className="mt-2"><Btn primary onClick={makeBot} disabled={makingBot} data-testid="mood-bot-make-button">{t('bot.make')}</Btn></div>
+      )}
+      {botState === 'not_approved' && (
+        <div className="mt-2"><Btn onClick={() => navigate(APPROVE_PATH)}>{t('bot.approve_button')}</Btn></div>
+      )}
+    </section>
+  ) : null
+
   // Why songs cannot play here yet, with what to do; drawn in the player's place.
   const unready = browserMode ? null : (
     <Banner
@@ -1333,6 +1454,8 @@ export default function MoodMusicPage() {
                   </button>
                 </div>
 
+                {botCard}
+
                 {/* The buddy's record: always open, newest at the bottom, its own scroll. */}
                 <section
                   className="mm-record-card relative flex min-h-0 flex-col rounded-2xl border border-[var(--border)]"
@@ -1376,6 +1499,12 @@ export default function MoodMusicPage() {
                             <BuddySteps steps={line.steps ?? []} testId="mood-steps" />
                             <p className="mt-1.5 text-sm text-[var(--text)]">
                               <span className="mr-1 font-semibold text-[var(--accent)]">{t('chat.buddy')}</span>
+                              {line.bot && (
+                                <span className="mr-1.5 inline-flex items-center gap-0.5 rounded-full border border-[var(--border)] px-1.5 align-[1px] text-[10px] leading-4 text-[var(--muted)]" data-testid="mood-bot-mark">
+                                  <Bot size={10} aria-hidden="true" />
+                                  {t('bot.mark')}
+                                </span>
+                              )}
                               {line.text}
                             </p>
                             {line === lastBuddy && line.reply && replySource(line.reply) === state?.last_source && queue.length > 0 && (
@@ -1401,11 +1530,11 @@ export default function MoodMusicPage() {
                       {showYou && (
                         <p className="mm-row self-end max-w-[85%] rounded-2xl bg-[var(--accent-subtle)] px-3 py-1.5 text-sm text-[var(--text)]">{pending.steered && steeredMark}{pending.text}</p>
                       )}
-                      {status && <BuddySteps steps={liveSteps(slot)} live testId="mood-live-steps" />}
+                      {status && !botTurn && <BuddySteps steps={liveSteps(slot)} live testId="mood-live-steps" />}
                       {status && (
                         <p role="status" className="mm-row flex items-center gap-1.5 text-xs text-[var(--muted)]" data-testid="mood-status">
                           <Headphones size={13} aria-hidden="true" className={reduceMotion ? '' : 'animate-pulse'} />
-                          {statusText(status)}
+                          {botTurn ? t('bot.picking') : statusText(status)}
                         </p>
                       )}
                       {openQuestion && (
