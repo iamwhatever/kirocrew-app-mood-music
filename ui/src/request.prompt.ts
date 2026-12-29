@@ -180,7 +180,9 @@ export function memorySummary(memory: MemoryItem[], profile?: TasteProfile | nul
       parts.push(part)
       if (tracked) ids.push(m.id ?? '')
     }
-    const line = parts.length ? render(head, parts, sep) : none ? `${head} ${none}` : ''
+    // "none yet" only when the kind holds nothing; items the total cut leave no line,
+    // so the DJ is never told a kind is empty when it is not.
+    const line = parts.length ? render(head, parts, sep) : none && !items.length ? `${head} ${none}` : ''
     if (line && fits(line)) lines.push(line)
   }
   return { lines, ids }

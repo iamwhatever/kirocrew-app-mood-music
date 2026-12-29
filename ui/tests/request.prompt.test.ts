@@ -270,4 +270,13 @@ describe('examples by mood and implicit feedback', () => {
     expect(ids).toHaveLength(3)
     expect(memorySummary([]).lines.some(l => l.includes('soft'))).toBe(false)
   })
+
+  it('says none yet only for an empty kind; a kind the total cut leaves no line', () => {
+    const long = 'x'.repeat(300)
+    const many = (kind: MemoryItem['kind'], n: number, text: boolean) =>
+      Array.from({ length: n }, (_, i) => m({ kind, origin: text ? 'user' : 'app', last_used_at: NOW - i, ...(text ? { text: `${kind}${i} ${long}` } : { title: `${kind}${i} ${long}`, artist: long }) }))
+    const { lines } = memorySummary([...many('note', 30, true), ...many('dislike', 30, true), ...many('liked', 15, false), ...many('skipped', 10, false), ...many('known', 40, false)])
+    expect(lines.some(l => l.startsWith('Already known'))).toBe(false)
+    expect(lines.filter(l => l.endsWith('none yet'))).toEqual(['Recent moods: none yet'])
+  })
 })

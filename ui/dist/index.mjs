@@ -6923,7 +6923,7 @@ function memorySummary(memory, profile) {
 			parts.push(part);
 			if (tracked) ids.push(m.id ?? "");
 		}
-		const line = parts.length ? render(head, parts, sep) : none ? `${head} ${none}` : "";
+		const line = parts.length ? render(head, parts, sep) : none && !items.length ? `${head} ${none}` : "";
 		if (line && fits(line)) lines.push(line);
 	}
 	return {

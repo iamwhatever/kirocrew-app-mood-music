@@ -382,3 +382,107 @@ def test_the_verify_route_counts_the_turn_cost_from_the_reply_row(tmp_path: Path
         assert resp.status == 200
     st = routes._store(ctx).snapshot()["stats"]
     assert (st["verify_kept"], st["verify_dropped"], st["turns"], st["credits"]) == (2, 2, 1, 0.3)
+
+
+# ── after the non-author check ──
+
+
+def test_a_short_song_that_ended_with_continuous_off_is_no_soft_skip(tmp_path: Path) -> None:
+    s, clock = make(tmp_path)
+    s.set_settings(continuous=False)
+    q = s.set_queue([pick("Short"), pick("Next")], source="r")
+    s.set_playback(pick_id=q[0]["id"])
+    clock.t += 45
+    assert s.claim_ended(q[0]["id"]) is False   # refused, but the ending is seen
+    clock.t += 10
+    s.set_playback(pick_id=q[1]["id"])
+    assert [m for m in s.snapshot()["memory"] if m.get("soft")] == []
+    # Changed early without an ending is still a soft skip.
+    clock.t += 10
+    s.set_playback(pick_id=q[0]["id"])
+    assert [(m["title"], m["kind"]) for m in s.snapshot()["memory"] if m.get("soft")] == [("Next", "skipped")]
+
+
+def test_none_yet_only_for_an_empty_kind_and_a_cut_kind_leaves_no_line() -> None:
+    long = "x" * 300
+    mem = [{"id": f"n{i}", "kind": "note", "text": f"n{i} {long}", "origin": "user", "last_used_at": i} for i in range(30)]
+    mem += [{"id": f"d{i}", "kind": "dislike", "text": f"d{i} {long}", "origin": "user", "last_used_at": i} for i in range(30)]
+    mem += [{"id": f"l{i}", "kind": "liked", "title": f"l{i} {long}", "artist": long, "origin": "app", "last_used_at": i}
+            for i in range(15)]
+    mem += [{"id": f"s{i}", "kind": "skipped", "title": f"s{i} {long}", "artist": long, "origin": "app", "last_used_at": i}
+            for i in range(10)]
+    mem += [{"id": f"k{i}", "kind": "known", "title": f"k{i} {long}", "artist": long, "origin": "app", "last_used_at": i}
+            for i in range(40)]
+    lines, _ = memory_summary(mem)
+    heads = [ln.split(":")[0] for ln in lines]
+    # The total cut the known songs: no line, never a false "none yet".
+    assert "Already known, do not pick as explore" not in heads
+    assert not any(ln.endswith("none yet") and not ln.startswith("Recent moods") for ln in lines)
+    assert "Recent moods: none yet" in lines
+
+
+class FakeBatch(FakeEmbed):
+    """A level-10 host: ``embed_batch`` answers an ``EmbedBatchResult``-like object."""
+
+    def __init__(self, *, ready: bool = True) -> None:
+        super().__init__()
+        self.ready = ready
+        self.batches: list[int] = []
+        self.ran = 0
+
+    async def embed_batch(self, texts: list[str], *, instruction: str | None = None) -> Any:
+        self.batches.append(len(texts))
+        if not self.ready:
+            return SimpleNamespace(ready=False, vectors=[], reason="not_ready")
+        return SimpleNamespace(ready=True, vectors=[FakeEmbed.embed_sync(self, t) for t in texts], reason="")
+
+    async def run(self, func: Any, *args: Any, **kwargs: Any) -> Any:
+        self.ran += 1
+        return await super().run(func, *args, **kwargs)
+
+
+def test_embed_batch_is_used_when_the_host_has_it_in_chunks_of_64(tmp_path: Path) -> None:
+    s, clock = make(tmp_path)
+    for i in range(100):
+        q = s.set_queue([pick(f"S{i}")], source=f"r{i}", mood_tags=[f"rain {i}"])
+        s.set_feedback(q[0]["id"], "liked")
+    near._CACHE.clear()
+    embed = FakeBatch()
+    assert asyncio.run(near.refresh(SimpleNamespace(embed=embed), s, "rain")) is True
+    assert embed.batches == [64, 37] and embed.ran == 0 and embed.calls == [t for t in embed.calls]
+    assert all(m.get("near", 0) > 0.5 for m in memory_of(s, "liked"))
+    # Seen before: nothing is embedded again.
+    asyncio.run(near.refresh(SimpleNamespace(embed=embed), s, "rain"))
+    assert embed.batches == [64, 37]
+
+
+def test_a_batch_that_is_not_ready_goes_back_to_newest_first(tmp_path: Path) -> None:
+    s, clock = make(tmp_path)
+    _liked_under(s, clock, ["rain"], ["A"])
+    asyncio.run(near.refresh(SimpleNamespace(embed=FakeEmbed()), s, "rain"))
+    near._CACHE.clear()
+    embed = FakeBatch(ready=False)
+    assert asyncio.run(near.refresh(SimpleNamespace(embed=embed), s, "rain")) is False
+    assert embed.ran == 0 and all("near" not in m for m in s.snapshot()["memory"])
+
+
+def test_the_vector_cache_holds_under_threads_at_its_cap(monkeypatch: Any) -> None:
+    import threading
+
+    monkeypatch.setattr(near, "MAX_CACHED", 7)
+    near._CACHE.clear()
+    errors: list[BaseException] = []
+
+    def work(n: int) -> None:
+        try:
+            for _ in range(20):
+                near._embed_all(FakeEmbed(), [f"rain {n} {i}" for i in range(30)])
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=work, args=(n,)) for n in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == [] and len(near._CACHE) <= 7

@@ -202,7 +202,9 @@ def memory_summary(
             parts.append(part)
             if tracked:
                 ids.append(str(m.get("id") or ""))
-        line = render(head, parts, sep) if parts else (f"{head} {none}" if none else "")
+        # "none yet" only when the kind holds nothing; items the total cut leave no line,
+        # so the DJ is never told a kind is empty when it is not.
+        line = render(head, parts, sep) if parts else (f"{head} {none}" if none and not items else "")
         if line and fits(line):
             lines.append(line)
     return lines, ids

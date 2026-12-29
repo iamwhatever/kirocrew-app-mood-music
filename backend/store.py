@@ -491,7 +491,8 @@ class MoodStore:
         A start clears the ending already handled and the pause, so this song's
         own ending wakes the buddy again, a replay of the same song included.
         A start of a queued song is kept in ``plays`` (once per start). A song
-        it replaces before it ended, within :data:`SOFT_SKIP_S` of its own start
+        it replaces before it ended (``ended`` on its play, set by any report of
+        its ending), within :data:`SOFT_SKIP_S` of its own start
         and still in the queue, counts as a soft skip.
         """
         with self._lock:
@@ -504,6 +505,7 @@ class MoodStore:
                     last is not None
                     and last.get("pick_id") != pick_id
                     and playback["ended_for"] != last.get("pick_id")
+                    and not last.get("ended")
                     and self._now() - float(last.get("at") or 0) < SOFT_SKIP_S
                     and any(p.get("id") == last.get("pick_id") for p in state["queue"])
                 ):
@@ -526,16 +528,20 @@ class MoodStore:
         that is not the one in the tab, and for an ending already claimed. The
         first claim records it, so the page and the backend never both wake.
 
-        A first report of this ending, after the song played at least
-        :data:`SOFT_LIKE_MIN_S`, counts as a soft like, claimed or not.
+        A first report of this ending marks its play ``ended``, claimed or not
+        (continuous play off refuses the claim), so the next start never takes
+        it for a song changed early; after at least :data:`SOFT_LIKE_MIN_S` it
+        also counts as a soft like.
         """
         with self._lock:
             state = self._read()
             playback = state["playback"]
             if pick_id and playback["ended_for"] != pick_id and playback["pick_id"] in ("", pick_id):
                 play = next((p for p in state["plays"] if p.get("pick_id") == pick_id), None)
-                if play is not None and self._now() - float(play.get("at") or 0) >= SOFT_LIKE_MIN_S:
-                    self._soft(state, "liked", play)
+                if play is not None and not play.get("ended"):
+                    play["ended"] = True
+                    if self._now() - float(play.get("at") or 0) >= SOFT_LIKE_MIN_S:
+                        self._soft(state, "liked", play)
                     self._write(state)
             if (
                 not pick_id
