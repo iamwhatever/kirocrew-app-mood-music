@@ -12,7 +12,7 @@ import type { MoodState, QueuedPick, SlotData, SlotMessage } from '../src/api'
 const mock = vi.hoisted(() => ({
   api: {
     state: vi.fn(), addMoment: vi.fn(), setQueue: vi.fn(), feedback: vi.fn(), verifyPicks: vi.fn(),
-    addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(),
+    addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(), near: vi.fn(),
     openSlot: vi.fn(), getSlot: vi.fn(), ask: vi.fn(), approve: vi.fn(), stop: vi.fn(), setSettings: vi.fn(),
     setPlaySteps: vi.fn(), forgetPlaySteps: vi.fn(), setPlayback: vi.fn(), claimEnded: vi.fn(),
   },
@@ -107,6 +107,22 @@ async function feelingWithSongs() {
 }
 
 describe('the one box', () => {
+  it('asks for examples from the closest moods first, and sends the state that answer brings', async () => {
+    const liked = (title: string, near: number, at: number) => ({ id: title.padEnd(32, '0'), kind: 'liked' as const, origin: 'app' as const, pinned: false, stale: false, created_at: at, last_used_at: at, title, near })
+    api.near.mockResolvedValue({ ...BASE, memory: [liked('gym song', 0.1, 9), liked('rain song', 0.9, 1)] })
+    await open()
+    await type('下雨的晚上')
+    expect(api.near).toHaveBeenCalledWith('下雨的晚上')
+    expect(asks()[0]).toContain('Liked, recent examples: "rain song"; "gym song"')
+  })
+
+  it('sends with the state it has when examples by mood are not there', async () => {
+    api.near.mockResolvedValue(null)
+    await open()
+    await type('下雨的晚上')
+    expect(asks()[0]).toContain('Liked, recent examples: none yet')
+  })
+
   it('is the only text box on the page', async () => {
     await open()
     expect(screen.getAllByRole('textbox')).toEqual([box()])

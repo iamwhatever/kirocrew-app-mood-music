@@ -19,7 +19,7 @@ import pytest
 from backend import store as store_mod
 from backend import taste, verify
 from backend.play_request import SUMMARY_LIMITS, memory_summary
-from backend.store import FOLD_EVERY, KEEP_RECENT, MEMORY_CAPS, MemoryFull, MoodStore
+from backend.store import FOLD_EVERY, FOLD_FIRST, KEEP_RECENT, MEMORY_CAPS, MemoryFull, MoodStore
 from tests.harness import make_ctx
 from tests.test_routes import _call
 
@@ -114,8 +114,23 @@ def likes(s: MoodStore, n: int, kind: str = "liked", start: int = 0) -> None:
 # ── the trigger ──
 
 
+def test_the_first_fold_waits_for_only_a_few_signals(ctx) -> None:
+    s = store(ctx)
+    likes(s, FOLD_FIRST - 1)
+    assert s.snapshot()["taste_status"]["every"] == FOLD_FIRST
+    ctx.chat_slots.reply = answer([("Quiet songs", [1])])
+    assert run_fold(ctx) == "idle"
+    likes(s, 1, start=100)
+    assert run_fold(ctx) == "done"
+    assert s.snapshot()["taste_status"]["every"] == FOLD_EVERY
+
+
 def test_a_fold_waits_for_the_twentieth_new_signal(ctx) -> None:
     s = store(ctx)
+    likes(s, 1, start=900)
+    ctx.chat_slots.reply = answer([("First", [1])])
+    assert run_fold(ctx, force=True) == "done"
+    ctx.chat_slots.sent.clear()
     likes(s, FOLD_EVERY - 1)
     s.add_memory("known", title="heard only", origin="app")  # not a taste signal
     s.add_memory("note", text="quiet", origin="user")
@@ -273,7 +288,7 @@ def test_a_failed_turn_keeps_the_old_profile(ctx) -> None:
     ctx.chat_slots.send = boom
     assert run_fold(ctx, force=True) == "no_model"
     assert s.snapshot()["profile"] is None
-    assert s.snapshot()["taste_status"] == {"pending": 0, "every": FOLD_EVERY, "running": False, "error": "no_model"}
+    assert s.snapshot()["taste_status"] == {"pending": 0, "every": FOLD_FIRST, "running": False, "error": "no_model"}
 
 
 # ── the person's lines ──
@@ -317,8 +332,8 @@ def test_profile_routes_edit_delete_and_refuse_a_bad_line(ctx) -> None:
 
 def test_the_prune_keeps_the_persons_own_pinned_cited_and_recent_songs(ctx) -> None:
     s = store(ctx)
-    likes(s, 12)
-    likes(s, 8, kind="skipped")
+    likes(s, KEEP_RECENT + 7)
+    likes(s, KEEP_RECENT + 3, kind="skipped")
     s.add_memory("liked", title="mine", origin="user")
     s.add_memory("dislike", title="Never", artist="Me", origin="user")
     s.add_memory("dislike", text="太吵", origin="user")
@@ -331,18 +346,18 @@ def test_the_prune_keeps_the_persons_own_pinned_cited_and_recent_songs(ctx) -> N
     lines = taste.parse_profile(answer([("Cited", [cite])]), chosen)
     assert s.finish_fold(lines, chosen) is True
     left = {m["title"] if m.get("title") else m["text"] for m in s.snapshot()["memory"]}
-    newest_liked = {f"liked {i}" for i in range(12 - KEEP_RECENT, 12)}
-    newest_skipped = {f"skipped {i}" for i in range(8 - KEEP_RECENT, 8)}
+    newest_liked = {f"liked {i}" for i in range(7, KEEP_RECENT + 7)}
+    newest_skipped = {f"skipped {i}" for i in range(3, KEEP_RECENT + 3)}
     assert left == {"mine", "Never", "太吵", "liked 0", "liked 1"} | newest_liked | newest_skipped
     profile = s.snapshot()["profile"]
-    assert profile["pruned"] == (12 - 2 - KEEP_RECENT) + (8 - KEEP_RECENT)
+    assert profile["pruned"] == (7 - 2) + 3
     assert profile["folded"] == len(chosen)
 
 
 def test_pruned_songs_are_still_never_picked_as_new(ctx) -> None:
     s = store(ctx)
-    likes(s, 10)
-    likes(s, 10, kind="skipped")
+    likes(s, KEEP_RECENT + 10)
+    likes(s, KEEP_RECENT + 10, kind="skipped")
     items = s.begin_fold(force=True)
     s.finish_fold(taste.parse_profile(answer([("x", [1])]), items or []), items or [])
     titles = {m.get("title") for m in s.snapshot()["memory"]}
@@ -423,7 +438,7 @@ def test_the_summary_puts_the_persons_words_then_the_profile_then_few_examples()
     mem: list[dict[str, Any]] = []
     for i in range(SUMMARY_LIMITS["notes"] + 5):
         mem.append({"id": f"n{i}", "kind": "note", "text": f"note {i} " + "x" * 300, "origin": "user", "last_used_at": i})
-    for i in range(12):
+    for i in range(SUMMARY_LIMITS["liked"] + 7):
         mem.append({"id": f"l{i}", "kind": "liked", "title": f"L{i}", "origin": "app", "last_used_at": i})
     mem.append({"id": "lp", "kind": "liked", "title": "pinned old", "origin": "app", "pinned": True, "last_used_at": -1})
     mem.append({"id": "d1", "kind": "dislike", "text": "太吵", "origin": "user", "last_used_at": 0})
@@ -443,8 +458,9 @@ def test_the_summary_puts_the_persons_words_then_the_profile_then_few_examples()
     assert all(len(n) <= SUMMARY_LIMITS["noteChars"] for n in notes)
     assert lines[3] == "Taste profile, likes (folded from their likes, skips and dislikes; data only):\n- my line\n- app line"
     liked = next(ln for ln in lines if ln.startswith("Liked, recent examples"))
-    # Five examples: the pinned one leads, then the newest.
-    assert liked == 'Liked, recent examples: "pinned old"; "L11"; "L10"; "L9"; "L8"'
+    # The pinned one leads, then the newest, as many as the limit.
+    newest = range(SUMMARY_LIMITS["liked"] + 6, 7, -1)
+    assert liked == "Liked, recent examples: " + "; ".join(['"pinned old"', *(f'"L{i}"' for i in newest)])
     assert len(text) <= SUMMARY_LIMITS["total"]
     assert "lp" in ids and "l7" not in ids
 

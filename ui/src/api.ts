@@ -92,6 +92,10 @@ export interface MemoryItem {
   text?: string
   title?: string
   artist?: string
+  /** Implicit feedback: played to the end (liked) or changed early (skipped), not a press. */
+  soft?: boolean
+  /** Worked out by the backend: 0 to 1, how close this item's mood is to the one asked now. */
+  near?: number
 }
 
 export type NewMemory =
@@ -152,6 +156,8 @@ export interface MoodState {
   taste_status?: TasteStatus
   /** Songs played lately that the queue no longer lists, newest first. Absent on an older backend. */
   played?: { title: string; artist: string }[]
+  /** How well the picks fit (counters since `since`, and rates); absent on an older backend. */
+  stats?: Record<string, number | null>
 }
 
 /** Shared with the backend, so one song's end wakes the buddy once, page open or closed. */
@@ -280,6 +286,16 @@ export function createMoodApi(api: AppApi) {
     deleteMemory: (id: string) => api.del<{ deleted: string }>(`${BASE}/memory/${encodeURIComponent(id)}`),
     clearStale: () => api.post<{ removed: number }>(`${BASE}/memory/clear-stale`),
     markUsed: (ids: string[]) => api.post<{ marked: number }>(`${BASE}/memory/used`, { ids }),
+    /**
+     * Order the liked / skipped examples by closeness to *mood* (the backend's
+     * embedder), and answer the state after it. Null when it failed or took
+     * longer than *waitMs*: the request then goes with the state the page has.
+     */
+    near: (mood: string, waitMs = 3500) =>
+      Promise.race([
+        api.post<MoodState>(`${BASE}/near`, { mood: mood.slice(0, 200) }).catch(() => null),
+        new Promise<null>(resolve => setTimeout(() => resolve(null), waitMs)),
+      ]),
     /** The person's own words for one profile line: theirs now, never folded over. */
     editProfileLine: (id: string, text: string) =>
       api.put<ProfileLine>(`${BASE}/profile/lines/${encodeURIComponent(id)}`, { text }),

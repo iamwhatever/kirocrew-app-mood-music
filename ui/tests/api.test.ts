@@ -20,6 +20,14 @@ describe('createMoodApi', () => {
     expect(api.post).toHaveBeenCalledWith('/api/apps/mood-music/buddy')
   })
 
+  it('asks for examples by mood, and answers null when that fails or is slow', async () => {
+    const ok = fakeApi(() => ({ memory: [] }))
+    await expect(createMoodApi(ok).near('x'.repeat(300))).resolves.toEqual({ memory: [] })
+    expect(ok.post).toHaveBeenCalledWith('/api/apps/mood-music/near', { mood: 'x'.repeat(200) })
+    await expect(createMoodApi(fakeApi(() => { throw new Error('API 404') })).near('rain')).resolves.toBeNull()
+    await expect(createMoodApi(fakeApi(() => new Promise(() => undefined))).near('rain', 5)).resolves.toBeNull()
+  })
+
   it('sends one turn through the backend and answers the key it went to', async () => {
     const api = fakeApi(() => ({ ok: true, key: 'mood-music-dj', queued: false }))
     await expect(createMoodApi(api).ask('[Mood Music] calm')).resolves.toBe('mood-music-dj')

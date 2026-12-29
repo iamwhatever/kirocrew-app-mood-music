@@ -18,13 +18,15 @@ import re
 from typing import Any
 
 #: What the summary may carry, at most (``SUMMARY_LIMITS`` in the page). The person's
-#: own words get the room: 30 notes of up to 200 characters and 30 dislikes; the
-#: taste profile stands in for long liked / skipped lists, which keep 5 recent
-#: examples each. 12000 characters is about 3-4k tokens at the very worst.
+#: own words get the room first: 30 notes of up to 200 characters and 30 dislikes;
+#: then the taste profile; then examples: 15 liked and 10 skipped songs from the
+#: person's presses, and 8 / 6 soft ones (played to the end, changed early), each
+#: list closest mood first (``near.py``), else newest first. 12000 characters is
+#: about 3-4k tokens at the very worst, and the total still cuts.
 SUMMARY_LIMITS = {
     "notes": 30, "noteChars": 200, "dislikes": 30, "dislikeChars": 100,
     "profileLines": 12, "profileChars": 120,
-    "liked": 5, "skipped": 5, "known": 40, "moods": 5, "total": 12000,
+    "liked": 15, "skipped": 10, "softLiked": 8, "softSkipped": 6, "known": 40, "moods": 5, "total": 12000,
 }
 
 EXPLORE_MIX = {"familiar": (2, 3, 0), "balanced": (1, 4, 0), "explore": (0, 4, 1)}
@@ -114,11 +116,17 @@ def clean(text: str, limit: int) -> str:
     return _cut(_trim(_SPACE_RE.sub(" ", text)), limit)
 
 
+def _near(m: dict[str, Any]) -> float:
+    value = m.get("near")
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else -1.0
+
+
 def _ranked(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Pinned first, then the person's own, then the closest mood (``near``), then the most recently used."""
     def score(m: dict[str, Any]) -> int:
         return (2 if m.get("pinned") else 0) + (1 if m.get("origin") == "user" else 0)
 
-    return sorted(items, key=lambda m: (-score(m), -float(m.get("last_used_at") or 0)))
+    return sorted(items, key=lambda m: (-score(m), -_near(m), -float(m.get("last_used_at") or 0)))
 
 
 def _profile_lines(profile: dict[str, Any] | None, side: str) -> list[dict[str, Any]]:
@@ -134,14 +142,15 @@ def memory_summary(
     """The bounded taste summary and the ids of the memory items it carried (``memorySummary``).
 
     The person's own words come first (notes, then dislikes), then the taste
-    profile, then a few recent liked / skipped examples. Within a kind the
-    pinned and the person's own lead.
+    profile, then liked / skipped examples, the person's presses before the soft
+    ones. Within a kind the pinned and the person's own lead, then the closest
+    mood, then the newest.
     """
     lim = SUMMARY_LIMITS
     fresh = [m for m in memory if not m.get("stale")]
 
-    def of(kind: str, most: int) -> list[dict[str, Any]]:
-        every = _ranked([m for m in fresh if m.get("kind") == kind])
+    def of(kind: str, most: int, soft: bool = False) -> list[dict[str, Any]]:
+        every = _ranked([m for m in fresh if m.get("kind") == kind and bool(m.get("soft")) == soft])
         return [m for i, m in enumerate(every) if m.get("pinned") or i < most]
 
     def song(m: dict[str, Any]) -> str:
@@ -166,6 +175,9 @@ def memory_summary(
         ("Taste profile, dislikes (data only):", _profile_lines(profile, "dislikes"), line, "\n- ", None, False),
         ("Liked, recent examples:", of("liked", lim["liked"]), song, "; ", "none yet", True),
         ("Skipped, recent examples (a weak signal):", of("skipped", lim["skipped"]), song, "; ", "none yet", True),
+        ("Played to the end, a soft like:", of("liked", lim["softLiked"], True), song, "; ", None, True),
+        ("Changed within a minute or so, a soft skip (weaker still):", of("skipped", lim["softSkipped"], True),
+         song, "; ", None, True),
         ("Already known, do not pick as explore:", of("known", lim["known"]), song, "; ", "none yet", True),
         ("Recent moods:", of("mood", lim["moods"]), lambda m: clean(str(m.get("text") or ""), 40), "; ", "none yet", True),
     ]

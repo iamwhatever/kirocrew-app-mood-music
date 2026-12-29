@@ -282,6 +282,7 @@ ROUTES = [
     ("POST", "/queue", {"source": "r1", "picks": [_yt()]}, "set_queue"),
     ("PUT", f"/queue/{'0' * 32}/feedback", {"verdict": "liked"}, "feedback"),
     ("POST", "/verify-picks", {"picks": "not a list"}, "verify_picks"),
+    ("POST", "/near", {"mood": "calm"}, "near"),
     ("POST", "/memory", {"kind": "note", "text": "quiet"}, "add_memory"),
     ("PUT", f"/memory/{'0' * 32}", {"pinned": True}, "update_memory"),
     ("DELETE", f"/memory/{'0' * 32}", None, "delete_memory"),

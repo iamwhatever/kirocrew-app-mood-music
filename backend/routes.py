@@ -10,7 +10,8 @@ the access its manifest grant gives it.
   POST /moments             -> record a mood moment
   POST /queue               -> replace the queue with new picks
   PUT  /queue/{id}/feedback -> like / skip / clear a pick
-  POST /verify-picks        -> look each pick up on YouTube / bilibili (``verify.py``)
+  POST /verify-picks        -> look each pick up on YouTube / bilibili (``verify.py``), counted in ``stats``
+  POST /near                -> order the liked / skipped examples by closeness to a mood (``near.py``), then /state
   POST /memory              -> remember a note, a song, a mood or a dislike (a song or a few words)
   PUT  /memory/{id}         -> edit a note's (or worded dislike's) text, or pin / unpin an item
   DELETE /memory/{id}       -> forget one item
@@ -51,7 +52,8 @@ from typing import Any
 
 from aiohttp import web
 
-from . import _host, buddy, links, playlists, taste, verify
+from . import _host, buddy, links, near, playlists, taste, verify
+from .play_request import reply_source
 from .store import (
     EXPLORE_LEVELS,
     MAX_QUEUE,
@@ -86,6 +88,9 @@ _TIERS = ("anchor", "explore", "deep")
 #: the request the step is sent back in, so a step holding one is refused.
 _STEP_BAD_RE = re.compile(r"[\x00-\x1f\x7f\u2028\u2029`\[\]]")
 _ARCS = ("stay", "turn", "lift")
+#: How long ``POST /near`` waits for the embed before it answers with the state as
+#: it is; the scores still land for the next request.
+NEAR_WAIT_S = 3.0
 
 
 def _store(ctx: Any) -> MoodStore:
@@ -320,7 +325,61 @@ async def _handle_set_queue(request: web.Request, ctx: Any) -> web.Response:
             based_on=based_on,
         )
     )
+    if queue and mood_tags and not append:
+        # A new list's feeling, in the buddy's words: the examples of the refills after it follow it.
+        _background(ctx, request, near.refresh(ctx, _store(ctx), "; ".join(mood_tags)))
     return web.json_response({"queue": queue})
+
+
+def _background(ctx: Any, request: web.Request, work: Any) -> asyncio.Task[Any]:
+    """Start *work*, held with the gateway's background work when the host offers it."""
+    task = asyncio.ensure_future(work)
+    slots = getattr(ctx, "chat_slots", None)
+    track = getattr(slots, "track", None)
+    state = request.app.get("state")
+    if callable(track) and state is not None:
+        track(state, task)
+    return task
+
+
+async def _handle_near(request: web.Request, ctx: Any) -> web.Response:
+    """The mood the person just asked for orders the examples; answers the state after it.
+
+    Waits at most :data:`NEAR_WAIT_S` for the embed, so a slow or missing model
+    never holds a request back.
+    """
+    body, err = await _json_object(request)
+    if err is not None:
+        return err
+    assert body is not None
+    mood, err = _text(body, "mood", _MAX_MOOD, required=True)
+    if err is not None:
+        return err
+    store = _store(ctx)
+    task = _background(ctx, request, near.refresh(ctx, store, mood))
+    try:
+        await asyncio.wait_for(asyncio.shield(task), NEAR_WAIT_S)
+    except asyncio.TimeoutError:
+        pass
+    return web.json_response(await asyncio.to_thread(store.snapshot))
+
+
+async def _record_turn(request: web.Request, ctx: Any) -> None:
+    """Count the cost of the buddy's newest reply (``meta.turn_stats``), when the host wrote one."""
+    slots = getattr(ctx, "chat_slots", None)
+    state = request.app.get("state")
+    if slots is None or state is None:
+        return
+    try:
+        rows = await slots.transcript(state, buddy.BUDDY_KEY)
+        for row in reversed(rows or []):
+            if isinstance(row, dict) and row.get("role") == "assistant" and isinstance(row.get("content"), str):
+                meta = row.get("meta") if isinstance(row.get("meta"), dict) else {}
+                stats = meta.get("turn_stats")
+                await asyncio.to_thread(lambda: _store(ctx).record_turn(reply_source(row["content"]), stats))
+                return
+    except Exception:  # noqa: BLE001 - the measure never fails a request
+        return
 
 
 async def _handle_feedback(request: web.Request, ctx: Any) -> web.Response:
@@ -362,6 +421,8 @@ async def _handle_verify(request: web.Request, ctx: Any) -> web.Response:
     avoid = await asyncio.to_thread(lambda: _store(ctx).avoid_lists())
     async with verify.http_fetch() as fetch:
         kept, dropped = await verify.verify_picks(picks, fetch, asked=asked, **avoid)
+    await asyncio.to_thread(lambda: _store(ctx).record_verify(len(kept), sum(dropped.values())))
+    await _record_turn(request, ctx)
     return web.json_response({"picks": kept, "dropped": dropped})
 
 
@@ -592,6 +653,9 @@ async def _handle_playback(request: web.Request, ctx: Any) -> web.Response:
     playback = await asyncio.to_thread(
         lambda: _store(ctx).set_playback(pick_id=pick_id, paused=paused)
     )
+    if pick_id is not None:
+        # A song it replaced early may have counted as a soft skip: fold when it is time.
+        taste.start(ctx, request.app.get("state"))
     return web.json_response(playback)
 
 
@@ -607,6 +671,8 @@ async def _handle_ended(request: web.Request, ctx: Any) -> web.Response:
         return err
     assert pick_id is not None
     claimed = await asyncio.to_thread(lambda: _store(ctx).claim_ended(pick_id))
+    # A song played to its end may have counted as a soft like: fold when it is time.
+    taste.start(ctx, request.app.get("state"))
     return web.json_response({"claimed": claimed})
 
 
@@ -632,6 +698,7 @@ def register_routes(ctx: Any) -> list[_host.Route]:
         route("POST", "/queue", _owner_only("set_queue", _handle_set_queue)),
         route("PUT", "/queue/{id}/feedback", _owner_only("feedback", _handle_feedback)),
         route("POST", "/verify-picks", _owner_only("verify_picks", _handle_verify)),
+        route("POST", "/near", _owner_only("near", _handle_near)),
         route("POST", "/memory", _owner_only("add_memory", _handle_add_memory)),
         route("PUT", "/memory/{id}", _owner_only("update_memory", _handle_update_memory)),
         route("DELETE", "/memory/{id}", _owner_only("delete_memory", _handle_delete_memory)),
