@@ -243,6 +243,8 @@ export interface BotTurnRead {
   status: 'running' | 'done' | 'failed' | 'cancelled'
   reply?: string
   reason?: string
+  /** On a turn the backend lost (`gone`): its request, which the page then asks of the chat. */
+  message?: string
 }
 
 /** A line of the conversation sent along with a Bot turn, which starts fresh. */

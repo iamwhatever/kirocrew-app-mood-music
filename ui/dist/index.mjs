@@ -8784,7 +8784,7 @@ function MoodMusicPage() {
 					return;
 				}
 				if (turn.status !== "done" || !turn.reply) {
-					const again = lastAskRef.current;
+					const again = turn.message || lastAskRef.current;
 					if (!again) {
 						setError(turn.reason || "unknown");
 						return;

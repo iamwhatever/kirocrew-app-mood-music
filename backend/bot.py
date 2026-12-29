@@ -87,7 +87,7 @@ def _lock_for(path: Path) -> threading.Lock:
 
 
 def _empty() -> dict[str, Any]:
-    return {"member_id": "", "name": "", "turns": []}
+    return {"member_id": "", "name": "", "turns": [], "asked": {}}
 
 
 class BotStore:
@@ -112,6 +112,9 @@ class BotStore:
                 doc[key] = data[key]
         turns = data.get("turns") if isinstance(data.get("turns"), list) else []
         doc["turns"] = [t for t in turns if isinstance(t, dict)][-MAX_KEPT:]
+        asked = data.get("asked")
+        if isinstance(asked, dict) and isinstance(asked.get("id"), str) and isinstance(asked.get("message"), str):
+            doc["asked"] = {"id": asked["id"], "message": asked["message"]}
         return doc
 
     def _write(self, doc: dict[str, Any]) -> None:
@@ -137,6 +140,18 @@ class BotStore:
             doc = self._read()
             doc["member_id"], doc["name"] = member_id, name
             self._write(doc)
+
+    def set_asked(self, turn_id: str, message: str) -> None:
+        """The newest pick request, kept so a turn lost to a restart is asked of the chat."""
+        with self._lock:
+            doc = self._read()
+            doc["asked"] = {"id": turn_id, "message": message}
+            self._write(doc)
+
+    def asked(self, turn_id: str) -> str:
+        """The request of *turn_id* when it is the newest one kept, else ``""``."""
+        asked = self.read()["asked"]
+        return asked["message"] if asked.get("id") == turn_id else ""
 
     def add_turn(self, turn: dict[str, Any]) -> None:
         with self._lock:
@@ -191,7 +206,7 @@ async def status(ctx: Any) -> dict[str, Any]:
     host = host_state(ctx)
     store = bot_store(ctx)
     doc = await asyncio.to_thread(store.read)
-    out: dict[str, Any] = {"state": host, "turns": doc["turns"]}
+    out: dict[str, Any] = {"state": host, "turns": doc["turns"]}  # never ``asked``
     if host != "ok":
         return out
     if not doc["member_id"]:
@@ -208,8 +223,23 @@ async def status(ctx: Any) -> dict[str, Any]:
     return {**out, "state": "ready", **_shown(member)}
 
 
+#: One "Make a Bot" at a time per app (per data folder and event loop): two tabs or a
+#: retry pressing it together must make one Bot, not one each.
+_CREATE_LOCKS: dict[tuple[str, int], asyncio.Lock] = {}
+
+
+def _create_lock(ctx: Any) -> asyncio.Lock:
+    key = (str(ctx.data_dir), id(asyncio.get_running_loop()))
+    return _CREATE_LOCKS.setdefault(key, asyncio.Lock())
+
+
 async def create(ctx: Any) -> dict[str, Any]:
     """Make the DJ Bot, or find the one already made; the page's "Make a Bot"."""
+    async with _create_lock(ctx):
+        return await _create(ctx)
+
+
+async def _create(ctx: Any) -> dict[str, Any]:
     now = await status(ctx)
     if now["state"] != "none":
         return now
@@ -396,6 +426,7 @@ async def handle_ask(request: web.Request, ctx: Any) -> web.Response:
     if now["state"] != "ready":
         return _error(409, "no_bot", "no Bot to ask: the page asks the chat")
     turn_id = uuid.uuid4().hex
+    await asyncio.to_thread(bot_store(ctx).set_asked, turn_id, message)
     turn = _Turn()
     _prune(time.time())
     _TURNS[turn_id] = turn
@@ -418,8 +449,14 @@ async def handle_turn(request: web.Request, ctx: Any) -> web.Response:
     """GET /bot/turns/{id}: ``running``, ``done`` with its reply, or ``failed`` / ``cancelled``."""
     turn_id, turn = _turn_of(request)
     if turn is None:
-        # Lost with a gateway restart, or read long after: the page asks the chat.
-        return web.json_response({"id": turn_id, "status": "failed", "reason": "gone"})
+        # Lost with a gateway restart, or read long after: the page asks the chat, with
+        # the request kept for it (a page reloaded meanwhile no longer holds it).
+        out = {"id": turn_id, "status": "failed", "reason": "gone"}
+        if _TURN_ID_RE.fullmatch(turn_id):
+            message = await asyncio.to_thread(bot_store(ctx).asked, turn_id)
+            if message:
+                out["message"] = message
+        return web.json_response(out)
     out: dict[str, Any] = {"id": turn_id, "status": turn.status}
     if turn.status == "done":
         out["reply"] = turn.reply

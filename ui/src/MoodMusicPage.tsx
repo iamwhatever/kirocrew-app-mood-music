@@ -684,7 +684,8 @@ export default function MoodMusicPage() {
         if (pending.stopped || turn.status === 'cancelled') { setNotice(t('chat.stopped')); return }
         if (turn.status !== 'done' || !turn.reply) {
           // Timed out, refused or lost: the same request goes to the chat, as without a Bot.
-          const again = lastAskRef.current
+          // A turn lost across a reload or a restart: the backend kept its request.
+          const again = turn.message || lastAskRef.current
           if (!again) { setError(turn.reason || 'unknown'); return }
           void run(() => ask(again, pending.text, pending.memoryIds, undefined, pending.say))
           return

@@ -145,6 +145,23 @@ def test_make_a_bot_once_on_the_picks_agent_and_reuse_it(ctx) -> None:
     assert json.loads((Path(ctx.data_dir) / "bot.json").read_text())["member_id"] == "m1"
 
 
+def test_parallel_make_a_bot_makes_one_bot(ctx) -> None:
+    async def slow_list() -> tuple[Member, ...]:
+        seen = tuple(ctx.members.members)  # read, then slow: every caller sees no Bot yet
+        await asyncio.sleep(0.02)
+        return seen
+
+    ctx.members.list = slow_list
+
+    async def steps(call: Any) -> Any:
+        return await asyncio.gather(*(call("POST", "/bot") for _ in range(3)))
+
+    answers = _session(ctx, steps)
+    assert [status for status, _ in answers] == [200, 200, 200]
+    assert {body["member_id"] for _, body in answers} == {"m1"}
+    assert len(ctx.members.created) == 1
+
+
 def test_the_bot_card_does_not_send_people_to_its_own_chat() -> None:
     assert "Mood Music page" in bot.BOT_DESCRIPTION and "none of the app's data" in bot.BOT_DESCRIPTION
 
@@ -255,6 +272,26 @@ def test_stop_cancels_a_running_turn(ctx) -> None:
 
     stopped, turn = _session(ctx, steps)
     assert stopped == {"stopped": True} and turn["status"] == "cancelled"
+
+
+def test_a_turn_lost_to_a_restart_hands_back_its_request(ctx) -> None:
+    _call(ctx, "POST", "/bot")
+    ctx.members.delay = 5
+    message = "[Mood Music]\nMessage: calm"
+
+    async def steps(call: Any) -> Any:
+        _, body = await call("POST", "/bot/ask", {"message": message})
+        for turn in bot._TURNS.values():  # the gateway restarts: its turns are gone
+            if turn.task is not None:
+                turn.task.cancel()
+        bot._TURNS.clear()
+        return body["turn_id"], (await call("GET", f"/bot/turns/{body['turn_id']}"))[1]
+
+    turn_id, turn = _session(ctx, steps)
+    assert turn == {"id": turn_id, "status": "failed", "reason": "gone", "message": message}
+    # Only the newest request is kept, and the card never carries it.
+    assert "asked" not in _call(ctx, "GET", "/bot")[1]
+    assert "message" not in _call(ctx, "GET", f"/bot/turns/{'1' * 32}")[1]
 
 
 def test_an_unknown_turn_reads_as_failed(ctx) -> None:

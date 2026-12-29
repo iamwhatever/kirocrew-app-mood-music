@@ -21,6 +21,7 @@ vi.mock('../src/api', async orig => {
 
 import MoodMusicPage, { POLL_MS } from '../src/MoodMusicPage'
 import { beforeLines, conversation, withBotTurns } from '../src/turnState'
+import { PAGE_KEY } from '../src/pageMemory'
 import { resetStubMedia, stubMedia } from './stubs/app-sdk'
 
 const api = mock.api
@@ -73,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  window.sessionStorage.clear()
   vi.useRealTimers()
 })
 
@@ -145,6 +147,22 @@ describe('picks from the DJ Bot', () => {
     await flush()
     expect(api.ask).toHaveBeenCalledTimes(1)
     expect(api.ask.mock.calls[0][0]).toBe(api.botAsk.mock.calls[0][0])
+  })
+
+  it('asks the chat with the kept request when a Bot turn was lost across a reload', async () => {
+    const asked = '[Mood Music]\nMessage: 下雨的晚上\n\nExplore level: balanced'
+    window.sessionStorage.setItem(PAGE_KEY, JSON.stringify({
+      tab: 'listen', slotKey: KEY,
+      pending: { momentId: '', baseline: '', memoryIds: [], text: '下雨的晚上', say: true, bot: TURN },
+    }))
+    api.bot.mockResolvedValue(READY)
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'failed', reason: 'gone', message: asked })
+    await open()
+    await flush(POLL_MS)
+    await flush()
+    expect(api.botTurn).toHaveBeenCalledWith(TURN)
+    expect(api.ask).toHaveBeenCalledTimes(1)
+    expect(api.ask.mock.calls[0][0]).toBe(asked)
   })
 
   it('asks the chat at once when the Bot cannot take the turn', async () => {
