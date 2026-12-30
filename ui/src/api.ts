@@ -11,7 +11,7 @@
  * never opened visible instead.
  */
 import type { AppApi, AppApiError } from '@kirocrew/app-sdk'
-import { replySource, type Evidence, type NewPick, type PickArc, type PickSource, type PickTier } from './replyParse'
+import { isPickSource, replySource, type Evidence, type NewPick, type PickArc, type PickSource, type PickTier } from './replyParse'
 import type { ExploreLevel } from './request.prompt'
 
 const BASE = '/api/apps/mood-music'
@@ -284,6 +284,105 @@ export interface Playlists {
 /** A song to save: a queued pick, or a liked song with the site it plays on. */
 export type NewPlaylistSong = Omit<PlaylistSong, 'id'>
 
+/** Which days the ready mixes run on. */
+export type ScheduleDays = 'every' | 'weekdays' | 'weekends'
+
+/** Why the backend turned the schedule off itself: no mix opened 3 days in a row, or 3 failed runs. */
+export type SchedulePaused = '' | 'unopened' | 'failed'
+
+/**
+ * The ready-mix schedule (`GET /schedule`; contract in
+ * mood-shopper-plan/mm2-contract.md). Clock times are `HH:MM` in `zone`.
+ */
+export interface Schedule {
+  on: boolean
+  times: string[]
+  days: ScheduleDays
+  bell: boolean
+  zone: string
+  paused: SchedulePaused
+  /** The last 7 days; `credits` null when the host reported no usage. */
+  week: { mixes: number; played: number; credits: number | null }
+  /** Make one now: a run is going, and how many are left today. */
+  now: { running: boolean; left: number }
+}
+
+/** At most this many times a day (the backend's hard cap too). */
+export const MAX_TIMES = 3
+/** Make one now, at most this many a day. */
+export const MAKE_NOW_CAP = 5
+/** The times the panel offers as chips; one more of the person's own fits beside them. */
+export const PRESET_TIMES = ['08:00', '12:30', '19:00'] as const
+
+/** A list the Bot made ahead of time (`GET /mixes/ready`). */
+export interface ReadyMix {
+  id: string
+  /** Unix seconds. */
+  made_at: number
+  note: string
+  mood_tags: string[]
+  songs: NewPick[]
+  seen: boolean
+}
+
+export type MixRefusal = 'running' | 'cap' | 'no_bot'
+
+const isClock = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
+const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+
+/** A schedule read field by field: anything missing reads as off, empty or unknown. */
+export function readSchedule(raw: unknown): Schedule {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const week = (r.week && typeof r.week === 'object' ? r.week : {}) as Record<string, unknown>
+  const now = (r.now && typeof r.now === 'object' ? r.now : {}) as Record<string, unknown>
+  const times = Array.isArray(r.times) ? r.times.filter(isClock).slice(0, MAX_TIMES) : []
+  return {
+    on: r.on === true,
+    times: times.length ? times : ['19:00'],
+    days: r.days === 'weekdays' || r.days === 'weekends' ? r.days : 'every',
+    bell: r.bell !== false,
+    zone: typeof r.zone === 'string' ? r.zone : '',
+    paused: r.paused === 'unopened' || r.paused === 'failed' ? r.paused : '',
+    week: {
+      mixes: num(week.mixes),
+      played: num(week.played),
+      credits: typeof week.credits === 'number' && Number.isFinite(week.credits) ? week.credits : null,
+    },
+    now: { running: now.running === true, left: Math.max(0, Math.min(MAKE_NOW_CAP, num(now.left, MAKE_NOW_CAP))) },
+  }
+}
+
+/** The ready mix, or null when there is none or it cannot be read. */
+export function readMix(raw: unknown): ReadyMix | null {
+  const m = (raw as { mix?: unknown } | null)?.mix as Record<string, unknown> | null | undefined
+  if (!m || typeof m !== 'object' || typeof m.id !== 'string' || !m.id) return null
+  const songs = Array.isArray(m.songs)
+    ? (m.songs as NewPick[]).filter(s => s && typeof s.title === 'string' && s.title && isPickSource(s.source))
+    : []
+  if (!songs.length) return null
+  return {
+    id: m.id,
+    made_at: num(m.made_at),
+    note: typeof m.note === 'string' ? m.note : '',
+    mood_tags: strs(m.mood_tags),
+    songs: songs.map(s => ({ ...s, artist: s.artist ?? '', why: s.why ?? '', tags: strs(s.tags) })),
+    seen: m.seen === true,
+  }
+}
+
+/** The refusal code in a failed Make one now, or null for another failure. */
+export function mixRefusal(e: unknown): MixRefusal | null {
+  const err = e as Partial<AppApiError> | null
+  if (!err || typeof err.body !== 'string') return null
+  try {
+    const code = (JSON.parse(err.body) as { code?: unknown }).code
+    return code === 'running' || code === 'cap' || code === 'no_bot' ? code : null
+  } catch {
+    return null
+  }
+}
+
 export type MoodApi = ReturnType<typeof createMoodApi>
 
 export function createMoodApi(api: AppApi) {
@@ -396,6 +495,27 @@ export function createMoodApi(api: AppApi) {
         .then(r => (typeof r?.turn_id === 'string' ? r.turn_id : null), () => null),
     botTurn: (id: string) => api.get<BotTurnRead>(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
     botStop: (id: string) => api.del<{ stopped: boolean }>(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
+    /** The ready-mix schedule; null when the backend has none (an older app backend). */
+    schedule: () => api.get<unknown>(`${BASE}/schedule`).then(readSchedule, () => null),
+    /** Change the schedule; the whole schedule after it. Turning it on sends the browser's zone. */
+    setSchedule: (patch: Partial<Pick<Schedule, 'on' | 'times' | 'days' | 'bell' | 'zone'>>) =>
+      api.put<unknown>(`${BASE}/schedule`, patch).then(readSchedule),
+    /** The one ready mix, or null. */
+    readyMix: () => api.get<unknown>(`${BASE}/mixes/ready`).then(readMix, () => null),
+    /** The card was on screen (opened), or, *played*, the person pressed Play. */
+    mixSeen: (id: string, played = false) =>
+      api.post(`${BASE}/mixes/${encodeURIComponent(id)}/seen`, played ? { played: true } : undefined).then(() => true, () => false),
+    /** Skip this one. */
+    mixDismiss: (id: string) => api.post(`${BASE}/mixes/${encodeURIComponent(id)}/dismiss`),
+    /** Make one now: the schedule with the run going, or the backend's refusal. */
+    runMix: () =>
+      api.post<unknown>(`${BASE}/mixes/run`).then(
+        r => ({ schedule: readSchedule(r), refused: null as MixRefusal | null }),
+        e => {
+          const refused = mixRefusal(e)
+          if (!refused) throw e
+          return { schedule: null as Schedule | null, refused }
+        }),
     /** Send one turn through the backend; a refusal rejects. Returns the slot key the turn went to. */
     ask: async (message: string): Promise<string> => {
       const receipt = await api.post<{ key: string }>(`${BASE}/buddy/send`, { message }).catch(plainRefusal)

@@ -258,7 +258,23 @@ on this page; it is not listed in Kiro Crew's sessions.
    (KiroCrew#40727); an older one shows **Update Kiro Crew** on the tab.
 
    ![The Sites tab, top of the list: the default pages of bilibili, YouTube, Spotify, Amazon Music and Apple Music, each marked On with Turn off and Remove](docs/media/sites-light.png)
-11. The background follows the mood. A chip sets its scene at once. The buddy
+11. With a DJ Bot of your own, it can have a **ready mix** waiting for you: a short
+   list it made at a time you chose. It shows at the top of **Listen** ("Ready since
+   7:02 pm"), with three songs and **Show all 5**, and **Why these songs?** to read
+   why each one is there. **Play this mix** puts it in **Up next** and plays the
+   first song. **Skip this one** puts it away. **Calmer**, **More upbeat**, **New
+   artists** or **Songs I know** ask the Bot for a changed list, which lands in
+   **Up next**. The Bot never plays sound by itself and never opens the browser.
+   To choose when, open **Schedule** in the Bot card and turn on **Ready mixes**. It
+   is off until you turn it on. Pick up to 3 **Times**, the **Days** (every day,
+   weekdays or weekends) and whether a **Bell note** tells you a mix is ready. The
+   times are in your browser's time zone when you turn it on; the panel says which.
+   **Make one now** makes a mix at once, at most 5 a day; it greys out while one is
+   being made. Under it, one line says what this week cost: "This week: 5 mixes, 2
+   played, about 2 credits" (the credits only when Kiro Crew reports them). If no
+   mix was opened 3 days in a row, or 3 tries in a row failed, the schedule turns
+   itself off and says why, with **Turn it back on**.
+12. The background follows the mood. A chip sets its scene at once. The buddy
    picks a new scene only when your mood clearly shifts, and the scene drifts
    toward its brighter colour as the songs move from stay to lift. To stop the
    background moving, choose **Pause background motion** at the top
@@ -348,7 +364,7 @@ No. It plays YouTube and bilibili songs in Kiro Crew's browser.
 | `agents/taste.json` | The taste summarizer (no tools): `backend/taste.py` opens it in a fresh hidden chat for each run, then closes that chat |
 | `agents/dj.json`, `skills/mood-music/` | The music buddy agent (`web_search` and `web_fetch`, both run without asking, and Kiro Crew's `browser` on the approved `permissions.browserSites` pages) and its reply contract; the page also sends the contract and a bounded memory summary with every request (`ui/src/request.prompt.ts`). It pins no model, so it runs on your default |
 | `backend/` | Routes (`hooks.routes`), the buddy's hidden chat through `ctx.chat_slots` (`buddy.py`), the JSON store with memory, the link checks, `playlists.py` (saved playlists, in their own file) and `verify.py` (the YouTube oEmbed / bilibili view lookups) |
-| `ui/src/`, `ui/dist/index.mjs` | The page, and its committed ESM bundle |
+| `ui/src/`, `ui/dist/index.mjs` | The page, and its committed ESM bundle. `ReadyMix.tsx` is the ready-mix card and `SchedulePanel.tsx` the schedule, both read through `GET /schedule` and `GET /mixes/ready` |
 | `ui/i18n/` | The app's strings in 12 languages |
 | `tests/`, `ui/tests/` | Backend and UI tests |
 
