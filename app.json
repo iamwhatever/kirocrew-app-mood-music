@@ -117,8 +117,19 @@
   "backend": {
     "hooks": {
       "routes": "backend.routes:register_routes",
-      "on_browser_media_ended": "backend.playback:on_media_ended"
+      "on_browser_media_ended": "backend.playback:on_media_ended",
+      "on_startup": "backend.schedule:on_startup",
+      "on_shutdown": "backend.schedule:on_shutdown"
     }
+  },
+  "notifications": {
+    "channels": [
+      {
+        "id": "ready-mix",
+        "name": "Ready mixes",
+        "defaultPriority": "passive"
+      }
+    ]
   },
   "ui": {
     "entry": "dist/index.mjs",

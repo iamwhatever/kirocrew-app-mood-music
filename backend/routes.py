@@ -31,6 +31,12 @@ the access its manifest grant gives it.
   POST /bot/ask             -> start one pick turn of the Bot (``ctx.members.run``)
   GET  /bot/turns/{id}      -> that turn: running, done with its reply, or failed (the page asks the chat)
   DELETE /bot/turns/{id}    -> stop it
+  GET  /schedule            -> the ready-mix schedule, its week and Make one now (``schedule.py``)
+  PUT  /schedule            -> turn it on or off, its times, days, bell note and zone
+  GET  /mixes/ready         -> the one ready mix waiting, or null (``mixes.py``)
+  POST /mixes/run           -> Make one now (at most 5 a day, one run at a time)
+  POST /mixes/{id}/seen     -> the mix was opened; ``{"played": true}`` when it was played
+  POST /mixes/{id}/dismiss  -> Skip this one
   PUT  /playback            -> the song now in the tab, or the person's pause / play
   POST /playback/ended      -> claim one song's ending, so only one side wakes the buddy
   /playlists...             -> saved playlists, in their own file (``playlists.py``)
@@ -57,7 +63,7 @@ from typing import Any
 
 from aiohttp import web
 
-from . import _host, bot, buddy, links, near, playlists, taste, verify
+from . import _host, bot, buddy, links, mixes, near, playlists, schedule, taste, verify
 from .play_request import reply_source
 from .store import (
     EXPLORE_LEVELS,
@@ -727,6 +733,12 @@ def register_routes(ctx: Any) -> list[_host.Route]:
         route("POST", "/bot/ask", _owner_only("ask_bot", bot.handle_ask)),
         route("GET", "/bot/turns/{id}", _owner_only("read_bot_turn", bot.handle_turn)),
         route("DELETE", "/bot/turns/{id}", _owner_only("stop_bot_turn", bot.handle_cancel)),
+        route("GET", "/schedule", _owner_only("read_schedule", schedule.handle_get)),
+        route("PUT", "/schedule", _owner_only("set_schedule", schedule.handle_put)),
+        route("GET", "/mixes/ready", _owner_only("read_ready_mix", mixes.handle_ready)),
+        route("POST", "/mixes/run", _owner_only("make_mix_now", schedule.handle_run_now)),
+        route("POST", "/mixes/{id}/seen", _owner_only("mix_seen", mixes.handle_seen)),
+        route("POST", "/mixes/{id}/dismiss", _owner_only("mix_dismiss", mixes.handle_dismiss)),
         route("PUT", "/playback", _owner_only("playback", _handle_playback)),
         route("POST", "/playback/ended", _owner_only("playback_ended", _handle_ended)),
         # Saved playlists (playlists.py), each behind the same owner gate.
