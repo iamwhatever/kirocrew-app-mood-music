@@ -12,6 +12,7 @@ const mock = vi.hoisted(() => ({
     addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(), near: vi.fn(),
     openSlot: vi.fn(), getSlot: vi.fn(), bot: vi.fn(async (): Promise<unknown> => null), botAsk: vi.fn(async (..._args: unknown[]): Promise<unknown> => null), botTurn: vi.fn(), botStop: vi.fn(), makeBot: vi.fn(), ask: vi.fn(), approve: vi.fn(), stop: vi.fn(), setSettings: vi.fn(),
     setPlaySteps: vi.fn(), forgetPlaySteps: vi.fn(), setPlayback: vi.fn(), claimEnded: vi.fn(),
+    schedule: vi.fn(async (): Promise<unknown> => null), readyMix: vi.fn(async (): Promise<unknown> => null),
   },
 }))
 vi.mock('../src/api', async orig => {

@@ -365,6 +365,64 @@ var CATALOGS = {
 			"ready": "{{name}} আপনার গান বাছে। এই পেজ থেকেই এটি ব্যবহার করুন: এর নিজের চ্যাটে এই অ্যাপের কোনো ডেটা নেই।",
 			"picking": "আপনার DJ Bot গান বাছছে…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "আপনার তৈরি মিক্স",
+			"ready_since": "{{time}} থেকে তৈরি",
+			"play": "এই মিক্স চালান",
+			"skip": "এটা বাদ দিন",
+			"show_all": "সব {{count}}টি দেখান",
+			"show_less": "কম দেখান",
+			"why_show": "এই গানগুলো কেন?",
+			"why_hide": "কারণ লুকান",
+			"change": "বদলান",
+			"calmer": "আরও শান্ত",
+			"upbeat": "আরও প্রাণবন্ত",
+			"new_artists": "নতুন শিল্পী",
+			"known": "চেনা গান",
+			"ask_calmer": "আমার তৈরি মিক্স আরও শান্ত করো।",
+			"ask_upbeat": "আমার তৈরি মিক্স আরও প্রাণবন্ত করো।",
+			"ask_new_artists": "আমার তৈরি মিক্স এমন শিল্পীদের দিয়ে বদলাও যাদের আমি শুনিনি।",
+			"ask_known": "আমার তৈরি মিক্স এমন গান দিয়ে বদলাও যা আমি চিনি।",
+			"before": "আপনার তৈরি মিক্স: {{songs}}",
+			"changing": "মিক্স বদলাচ্ছে…"
+		},
+		schedule: {
+			"open": "সময়সূচি",
+			"close": "সময়সূচি লুকান",
+			"switch": "তৈরি মিক্স",
+			"off_body": "আপনার DJ Bot আপনার বাছা সময়ে একটি ছোট তালিকা তৈরি রাখে। এটি নিজে কখনো বাজায় না।",
+			"times": "সময়",
+			"times_hint": "সর্বোচ্চ ৩টি সময়।",
+			"own_time": "অন্য সময়",
+			"add_time": "যোগ করুন",
+			"remove_time": "{{time}} সরান",
+			"days": "দিন",
+			"days_every": "প্রতিদিন",
+			"days_weekdays": "কাজের দিন",
+			"days_weekends": "সপ্তাহান্ত",
+			"bell": "মিক্স তৈরি হলে ঘণ্টায় নোট",
+			"zone": "সময়গুলো {{zone}} অনুযায়ী।",
+			"mixes_one": "১টি মিক্স",
+			"mixes_many": "{{count}}টি মিক্স",
+			"credits_one": "প্রায় ১ ক্রেডিট",
+			"credits_many": "প্রায় {{count}} ক্রেডিট",
+			"week": "এই সপ্তাহ: {{mixes}}, {{played}}টি চালানো, {{credits}}",
+			"week_no_credits": "এই সপ্তাহ: {{mixes}}, {{played}}টি চালানো",
+			"week_none": "এই সপ্তাহে এখনো কোনো মিক্স নেই।",
+			"make_now": "এখনই একটি বানান",
+			"making": "মিক্স বানানো হচ্ছে…",
+			"cap": "আজ {{count}}টি হয়ে গেছে। কাল আরও।",
+			"left": "আজ আর {{count}}টি",
+			"no_mix": "এখন কোনো মিক্স তৈরি নেই।",
+			"refused_no_bot": "আগে একটি DJ Bot বানান।",
+			"failed": "সময়সূচি বদলানো গেল না। আবার চেষ্টা করুন।",
+			"paused_unopened": "আমি তৈরি মিক্স থামিয়েছি: টানা ৩ দিন কেউ খোলেনি। আবার চালু করবেন?",
+			"paused_failed": "আমি তৈরি মিক্স থামিয়েছি: শেষ ৩ বার তৈরি করা যায়নি। আবার চালু করবেন?",
+			"resume": "আবার চালু করুন",
+			"invite": "প্রতি সন্ধ্যায় একটি মিক্স তৈরি থাকুক?",
+			"invite_yes": "সময়সূচি চালু করুন",
+			"invite_no": "না, ধন্যবাদ"
 		}
 	},
 	de: {
@@ -712,6 +770,64 @@ var CATALOGS = {
 			"ready": "{{name}} wählt deine Songs. Nutze ihn auf dieser Seite: Sein eigener Chat hat keine Daten dieser App.",
 			"picking": "Dein DJ-Bot wählt Songs aus…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Deine fertige Mischung",
+			"ready_since": "Fertig seit {{time}}",
+			"play": "Diese Mischung abspielen",
+			"skip": "Diese überspringen",
+			"show_all": "Alle {{count}} zeigen",
+			"show_less": "Weniger zeigen",
+			"why_show": "Warum diese Songs?",
+			"why_hide": "Warum ausblenden",
+			"change": "Ändern",
+			"calmer": "Ruhiger",
+			"upbeat": "Fröhlicher",
+			"new_artists": "Neue Künstler",
+			"known": "Songs, die ich kenne",
+			"ask_calmer": "Mach meine fertige Mischung ruhiger.",
+			"ask_upbeat": "Mach meine fertige Mischung fröhlicher.",
+			"ask_new_artists": "Tausch meine fertige Mischung gegen Künstler, die ich noch nicht kenne.",
+			"ask_known": "Tausch meine fertige Mischung gegen Songs, die ich schon kenne.",
+			"before": "Deine fertige Mischung: {{songs}}",
+			"changing": "Mischung wird geändert…"
+		},
+		schedule: {
+			"open": "Zeitplan",
+			"close": "Zeitplan ausblenden",
+			"switch": "Fertige Mischungen",
+			"off_body": "Dein DJ Bot stellt zu deinen Zeiten eine kurze Liste bereit. Er spielt nie von selbst.",
+			"times": "Zeiten",
+			"times_hint": "Bis zu 3 Zeiten.",
+			"own_time": "Andere Zeit",
+			"add_time": "Hinzufügen",
+			"remove_time": "{{time}} entfernen",
+			"days": "Tage",
+			"days_every": "Jeden Tag",
+			"days_weekdays": "Werktags",
+			"days_weekends": "Am Wochenende",
+			"bell": "Glocken-Hinweis, wenn eine Mischung fertig ist",
+			"zone": "Die Zeiten gelten in {{zone}}.",
+			"mixes_one": "1 Mischung",
+			"mixes_many": "{{count}} Mischungen",
+			"credits_one": "etwa 1 Credit",
+			"credits_many": "etwa {{count}} Credits",
+			"week": "Diese Woche: {{mixes}}, {{played}} gespielt, {{credits}}",
+			"week_no_credits": "Diese Woche: {{mixes}}, {{played}} gespielt",
+			"week_none": "Diese Woche noch keine Mischung.",
+			"make_now": "Jetzt eine machen",
+			"making": "Mischung wird gemacht…",
+			"cap": "Heute schon {{count}}. Morgen mehr.",
+			"left": "Heute noch {{count}}",
+			"no_mix": "Gerade ist keine Mischung fertig.",
+			"refused_no_bot": "Mach zuerst einen DJ Bot.",
+			"failed": "Der Zeitplan ließ sich nicht ändern. Versuch es noch einmal.",
+			"paused_unopened": "Ich habe die Mischungen pausiert: 3 Tage lang wurde keine geöffnet. Wieder einschalten?",
+			"paused_failed": "Ich habe die Mischungen pausiert: die letzten 3 Versuche schlugen fehl. Wieder einschalten?",
+			"resume": "Wieder einschalten",
+			"invite": "Jeden Abend eine fertige Mischung?",
+			"invite_yes": "Zeitplan einschalten",
+			"invite_no": "Nein danke"
 		}
 	},
 	en: {
@@ -1059,6 +1175,64 @@ var CATALOGS = {
 			"ready": "{{name}} picks your songs. Use it from this page: its own chat has none of this app's data.",
 			"picking": "Your DJ Bot is picking songs…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Your ready mix",
+			"ready_since": "Ready since {{time}}",
+			"play": "Play this mix",
+			"skip": "Skip this one",
+			"show_all": "Show all {{count}}",
+			"show_less": "Show fewer",
+			"why_show": "Why these songs?",
+			"why_hide": "Hide why",
+			"change": "Change it",
+			"calmer": "Calmer",
+			"upbeat": "More upbeat",
+			"new_artists": "New artists",
+			"known": "Songs I know",
+			"ask_calmer": "Make my ready mix calmer.",
+			"ask_upbeat": "Make my ready mix more upbeat.",
+			"ask_new_artists": "Change my ready mix to artists I have not heard.",
+			"ask_known": "Change my ready mix to songs I already know.",
+			"before": "Your ready mix: {{songs}}",
+			"changing": "Changing your mix…"
+		},
+		schedule: {
+			"open": "Schedule",
+			"close": "Hide schedule",
+			"switch": "Ready mixes",
+			"off_body": "Your DJ Bot makes a short list at the times you pick. It never plays by itself.",
+			"times": "Times",
+			"times_hint": "Up to 3 times.",
+			"own_time": "Other time",
+			"add_time": "Add",
+			"remove_time": "Remove {{time}}",
+			"days": "Days",
+			"days_every": "Every day",
+			"days_weekdays": "Weekdays",
+			"days_weekends": "Weekends",
+			"bell": "Bell note when a mix is ready",
+			"zone": "Times are in {{zone}}.",
+			"mixes_one": "1 mix",
+			"mixes_many": "{{count}} mixes",
+			"credits_one": "about 1 credit",
+			"credits_many": "about {{count}} credits",
+			"week": "This week: {{mixes}}, {{played}} played, {{credits}}",
+			"week_no_credits": "This week: {{mixes}}, {{played}} played",
+			"week_none": "This week: no mixes yet.",
+			"make_now": "Make one now",
+			"making": "Making your mix…",
+			"cap": "That's {{count}} today. More tomorrow.",
+			"left": "{{count}} left today",
+			"no_mix": "No mix ready right now.",
+			"refused_no_bot": "Make a DJ Bot first.",
+			"failed": "Couldn't change the schedule. Try again.",
+			"paused_unopened": "I paused the ready mixes: no mix was opened 3 days in a row. Turn them back on?",
+			"paused_failed": "I paused the ready mixes: the last 3 tries failed. Turn them back on?",
+			"resume": "Turn it back on",
+			"invite": "Want a mix ready each evening?",
+			"invite_yes": "Turn on a schedule",
+			"invite_no": "No thanks"
 		}
 	},
 	es: {
@@ -1406,6 +1580,64 @@ var CATALOGS = {
 			"ready": "{{name}} elige tus canciones. Úsalo desde esta página: su propio chat no tiene los datos de esta app.",
 			"picking": "Tu Bot DJ está eligiendo canciones…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Tu mezcla lista",
+			"ready_since": "Lista desde las {{time}}",
+			"play": "Reproducir esta mezcla",
+			"skip": "Saltar esta",
+			"show_all": "Ver las {{count}}",
+			"show_less": "Ver menos",
+			"why_show": "¿Por qué estas canciones?",
+			"why_hide": "Ocultar el porqué",
+			"change": "Cambiarla",
+			"calmer": "Más tranquila",
+			"upbeat": "Más alegre",
+			"new_artists": "Artistas nuevos",
+			"known": "Canciones que conozco",
+			"ask_calmer": "Haz mi mezcla lista más tranquila.",
+			"ask_upbeat": "Haz mi mezcla lista más alegre.",
+			"ask_new_artists": "Cambia mi mezcla lista por artistas que no he oído.",
+			"ask_known": "Cambia mi mezcla lista por canciones que ya conozco.",
+			"before": "Tu mezcla lista: {{songs}}",
+			"changing": "Cambiando tu mezcla…"
+		},
+		schedule: {
+			"open": "Horario",
+			"close": "Ocultar horario",
+			"switch": "Mezclas listas",
+			"off_body": "Tu DJ Bot prepara una lista corta a las horas que elijas. Nunca reproduce solo.",
+			"times": "Horas",
+			"times_hint": "Hasta 3 horas.",
+			"own_time": "Otra hora",
+			"add_time": "Añadir",
+			"remove_time": "Quitar {{time}}",
+			"days": "Días",
+			"days_every": "Todos los días",
+			"days_weekdays": "Entre semana",
+			"days_weekends": "Fines de semana",
+			"bell": "Aviso en la campana cuando haya una mezcla",
+			"zone": "Las horas son en {{zone}}.",
+			"mixes_one": "1 mezcla",
+			"mixes_many": "{{count}} mezclas",
+			"credits_one": "cerca de 1 crédito",
+			"credits_many": "cerca de {{count}} créditos",
+			"week": "Esta semana: {{mixes}}, {{played}} reproducidas, {{credits}}",
+			"week_no_credits": "Esta semana: {{mixes}}, {{played}} reproducidas",
+			"week_none": "Esta semana aún no hay mezclas.",
+			"make_now": "Hacer una ahora",
+			"making": "Haciendo tu mezcla…",
+			"cap": "Ya van {{count}} hoy. Más mañana.",
+			"left": "Quedan {{count}} hoy",
+			"no_mix": "Ahora no hay ninguna mezcla lista.",
+			"refused_no_bot": "Primero crea un DJ Bot.",
+			"failed": "No se pudo cambiar el horario. Inténtalo de nuevo.",
+			"paused_unopened": "Pausé las mezclas: nadie abrió una en 3 días seguidos. ¿Las vuelvo a activar?",
+			"paused_failed": "Pausé las mezclas: los últimos 3 intentos fallaron. ¿Las vuelvo a activar?",
+			"resume": "Volver a activar",
+			"invite": "¿Quieres una mezcla lista cada tarde?",
+			"invite_yes": "Activar un horario",
+			"invite_no": "No, gracias"
 		}
 	},
 	fr: {
@@ -1753,6 +1985,64 @@ var CATALOGS = {
 			"ready": "{{name}} choisit tes chansons. Utilise-le depuis cette page : son propre chat n’a aucune donnée de cette app.",
 			"picking": "Ton Bot DJ choisit des chansons…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Ton mix prêt",
+			"ready_since": "Prêt depuis {{time}}",
+			"play": "Lancer ce mix",
+			"skip": "Passer celui-ci",
+			"show_all": "Voir les {{count}}",
+			"show_less": "Voir moins",
+			"why_show": "Pourquoi ces chansons ?",
+			"why_hide": "Masquer le pourquoi",
+			"change": "Le changer",
+			"calmer": "Plus calme",
+			"upbeat": "Plus entraînant",
+			"new_artists": "Nouveaux artistes",
+			"known": "Chansons que je connais",
+			"ask_calmer": "Rends mon mix prêt plus calme.",
+			"ask_upbeat": "Rends mon mix prêt plus entraînant.",
+			"ask_new_artists": "Change mon mix prêt pour des artistes que je n'ai pas entendus.",
+			"ask_known": "Change mon mix prêt pour des chansons que je connais déjà.",
+			"before": "Ton mix prêt : {{songs}}",
+			"changing": "Changement du mix…"
+		},
+		schedule: {
+			"open": "Horaire",
+			"close": "Masquer l'horaire",
+			"switch": "Mix prêts",
+			"off_body": "Ton DJ Bot prépare une courte liste aux heures que tu choisis. Il ne joue jamais tout seul.",
+			"times": "Heures",
+			"times_hint": "Jusqu'à 3 heures.",
+			"own_time": "Autre heure",
+			"add_time": "Ajouter",
+			"remove_time": "Retirer {{time}}",
+			"days": "Jours",
+			"days_every": "Tous les jours",
+			"days_weekdays": "En semaine",
+			"days_weekends": "Le week-end",
+			"bell": "Note dans la cloche quand un mix est prêt",
+			"zone": "Les heures sont en {{zone}}.",
+			"mixes_one": "1 mix",
+			"mixes_many": "{{count}} mix",
+			"credits_one": "environ 1 crédit",
+			"credits_many": "environ {{count}} crédits",
+			"week": "Cette semaine : {{mixes}}, {{played}} écoutés, {{credits}}",
+			"week_no_credits": "Cette semaine : {{mixes}}, {{played}} écoutés",
+			"week_none": "Cette semaine : pas encore de mix.",
+			"make_now": "En faire un maintenant",
+			"making": "Préparation du mix…",
+			"cap": "Déjà {{count}} aujourd'hui. D'autres demain.",
+			"left": "Encore {{count}} aujourd'hui",
+			"no_mix": "Aucun mix prêt pour l'instant.",
+			"refused_no_bot": "Crée d'abord un DJ Bot.",
+			"failed": "Impossible de changer l'horaire. Réessaie.",
+			"paused_unopened": "J'ai mis les mix en pause : aucun n'a été ouvert 3 jours de suite. Les remettre ?",
+			"paused_failed": "J'ai mis les mix en pause : les 3 derniers essais ont échoué. Les remettre ?",
+			"resume": "Les remettre",
+			"invite": "Envie d'un mix prêt chaque soir ?",
+			"invite_yes": "Activer un horaire",
+			"invite_no": "Non merci"
 		}
 	},
 	hi: {
@@ -2100,6 +2390,64 @@ var CATALOGS = {
 			"ready": "{{name}} आपके गाने चुनता है। इसे इसी पेज से इस्तेमाल करें: इसकी अपनी चैट में इस ऐप का डेटा नहीं है।",
 			"picking": "आपका DJ Bot गाने चुन रहा है…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "आपका तैयार मिक्स",
+			"ready_since": "{{time}} से तैयार",
+			"play": "यह मिक्स चलाएँ",
+			"skip": "इसे छोड़ें",
+			"show_all": "सभी {{count}} दिखाएँ",
+			"show_less": "कम दिखाएँ",
+			"why_show": "ये गाने क्यों?",
+			"why_hide": "कारण छिपाएँ",
+			"change": "बदलें",
+			"calmer": "ज़्यादा शांत",
+			"upbeat": "ज़्यादा जोशीला",
+			"new_artists": "नए कलाकार",
+			"known": "मेरे जाने-पहचाने गाने",
+			"ask_calmer": "मेरे तैयार मिक्स को ज़्यादा शांत करो।",
+			"ask_upbeat": "मेरे तैयार मिक्स को ज़्यादा जोशीला करो।",
+			"ask_new_artists": "मेरे तैयार मिक्स को ऐसे कलाकारों से बदलो जिन्हें मैंने नहीं सुना।",
+			"ask_known": "मेरे तैयार मिक्स को ऐसे गानों से बदलो जो मैं जानता हूँ।",
+			"before": "आपका तैयार मिक्स: {{songs}}",
+			"changing": "मिक्स बदल रहा है…"
+		},
+		schedule: {
+			"open": "समय-सारणी",
+			"close": "समय-सारणी छिपाएँ",
+			"switch": "तैयार मिक्स",
+			"off_body": "आपका DJ Bot आपके चुने समय पर छोटी सूची तैयार करता है। यह खुद कभी नहीं बजाता।",
+			"times": "समय",
+			"times_hint": "ज़्यादा से ज़्यादा 3 समय।",
+			"own_time": "दूसरा समय",
+			"add_time": "जोड़ें",
+			"remove_time": "{{time}} हटाएँ",
+			"days": "दिन",
+			"days_every": "हर दिन",
+			"days_weekdays": "कामकाजी दिन",
+			"days_weekends": "सप्ताहांत",
+			"bell": "मिक्स तैयार होने पर घंटी में सूचना",
+			"zone": "समय {{zone}} के अनुसार है।",
+			"mixes_one": "1 मिक्स",
+			"mixes_many": "{{count}} मिक्स",
+			"credits_one": "लगभग 1 क्रेडिट",
+			"credits_many": "लगभग {{count}} क्रेडिट",
+			"week": "इस हफ़्ते: {{mixes}}, {{played}} चलाए, {{credits}}",
+			"week_no_credits": "इस हफ़्ते: {{mixes}}, {{played}} चलाए",
+			"week_none": "इस हफ़्ते अभी कोई मिक्स नहीं।",
+			"make_now": "अभी एक बनाएँ",
+			"making": "मिक्स बन रहा है…",
+			"cap": "आज {{count}} बन चुके। कल और।",
+			"left": "आज {{count}} बाकी",
+			"no_mix": "अभी कोई मिक्स तैयार नहीं।",
+			"refused_no_bot": "पहले एक DJ Bot बनाएँ।",
+			"failed": "समय-सारणी नहीं बदली। फिर कोशिश करें।",
+			"paused_unopened": "मैंने तैयार मिक्स रोक दिए: लगातार 3 दिन कोई नहीं खुला। फिर से चालू करें?",
+			"paused_failed": "मैंने तैयार मिक्स रोक दिए: पिछली 3 कोशिशें नाकाम रहीं। फिर से चालू करें?",
+			"resume": "फिर से चालू करें",
+			"invite": "क्या हर शाम एक मिक्स तैयार रहे?",
+			"invite_yes": "समय-सारणी चालू करें",
+			"invite_no": "नहीं, धन्यवाद"
 		}
 	},
 	it: {
@@ -2447,6 +2795,64 @@ var CATALOGS = {
 			"ready": "{{name}} sceglie le tue canzoni. Usalo da questa pagina: la sua chat non ha i dati di questa app.",
 			"picking": "Il tuo Bot DJ sta scegliendo canzoni…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Il tuo mix pronto",
+			"ready_since": "Pronto dalle {{time}}",
+			"play": "Riproduci questo mix",
+			"skip": "Salta questo",
+			"show_all": "Mostra tutte e {{count}}",
+			"show_less": "Mostra meno",
+			"why_show": "Perché queste canzoni?",
+			"why_hide": "Nascondi il perché",
+			"change": "Cambialo",
+			"calmer": "Più calmo",
+			"upbeat": "Più allegro",
+			"new_artists": "Artisti nuovi",
+			"known": "Canzoni che conosco",
+			"ask_calmer": "Rendi il mio mix pronto più calmo.",
+			"ask_upbeat": "Rendi il mio mix pronto più allegro.",
+			"ask_new_artists": "Cambia il mio mix pronto con artisti che non ho sentito.",
+			"ask_known": "Cambia il mio mix pronto con canzoni che conosco già.",
+			"before": "Il tuo mix pronto: {{songs}}",
+			"changing": "Sto cambiando il mix…"
+		},
+		schedule: {
+			"open": "Orario",
+			"close": "Nascondi orario",
+			"switch": "Mix pronti",
+			"off_body": "Il tuo DJ Bot prepara una breve lista agli orari che scegli. Non suona mai da solo.",
+			"times": "Orari",
+			"times_hint": "Fino a 3 orari.",
+			"own_time": "Altro orario",
+			"add_time": "Aggiungi",
+			"remove_time": "Togli {{time}}",
+			"days": "Giorni",
+			"days_every": "Ogni giorno",
+			"days_weekdays": "Feriali",
+			"days_weekends": "Weekend",
+			"bell": "Avviso nella campanella quando un mix è pronto",
+			"zone": "Gli orari sono in {{zone}}.",
+			"mixes_one": "1 mix",
+			"mixes_many": "{{count}} mix",
+			"credits_one": "circa 1 credito",
+			"credits_many": "circa {{count}} crediti",
+			"week": "Questa settimana: {{mixes}}, {{played}} ascoltati, {{credits}}",
+			"week_no_credits": "Questa settimana: {{mixes}}, {{played}} ascoltati",
+			"week_none": "Questa settimana nessun mix per ora.",
+			"make_now": "Fanne uno adesso",
+			"making": "Preparo il mix…",
+			"cap": "Già {{count}} oggi. Altri domani.",
+			"left": "Ancora {{count}} oggi",
+			"no_mix": "Nessun mix pronto ora.",
+			"refused_no_bot": "Crea prima un DJ Bot.",
+			"failed": "Non sono riuscito a cambiare l'orario. Riprova.",
+			"paused_unopened": "Ho messo in pausa i mix: nessuno è stato aperto per 3 giorni di fila. Li riattivo?",
+			"paused_failed": "Ho messo in pausa i mix: gli ultimi 3 tentativi sono falliti. Li riattivo?",
+			"resume": "Riattiva",
+			"invite": "Vuoi un mix pronto ogni sera?",
+			"invite_yes": "Attiva un orario",
+			"invite_no": "No, grazie"
 		}
 	},
 	ja: {
@@ -2794,6 +3200,64 @@ var CATALOGS = {
 			"ready": "{{name}} が曲を選びます。このページから使ってください。Bot 自身のチャットにはこのアプリのデータがありません。",
 			"picking": "DJ Bot が曲を選んでいます…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "用意したミックス",
+			"ready_since": "{{time}} から用意済み",
+			"play": "このミックスを再生",
+			"skip": "今回はスキップ",
+			"show_all": "{{count}} 曲すべて表示",
+			"show_less": "少なく表示",
+			"why_show": "なぜこの曲？",
+			"why_hide": "理由を隠す",
+			"change": "変える",
+			"calmer": "もっと静かに",
+			"upbeat": "もっと明るく",
+			"new_artists": "新しいアーティスト",
+			"known": "知っている曲",
+			"ask_calmer": "用意したミックスをもっと静かにして。",
+			"ask_upbeat": "用意したミックスをもっと明るくして。",
+			"ask_new_artists": "用意したミックスを聞いたことのないアーティストに変えて。",
+			"ask_known": "用意したミックスを知っている曲に変えて。",
+			"before": "用意したミックス：{{songs}}",
+			"changing": "ミックスを変えています…"
+		},
+		schedule: {
+			"open": "スケジュール",
+			"close": "スケジュールを隠す",
+			"switch": "用意ミックス",
+			"off_body": "DJ Bot が選んだ時刻に短いリストを用意します。勝手に再生はしません。",
+			"times": "時刻",
+			"times_hint": "最大 3 つまで。",
+			"own_time": "ほかの時刻",
+			"add_time": "追加",
+			"remove_time": "{{time}} を外す",
+			"days": "曜日",
+			"days_every": "毎日",
+			"days_weekdays": "平日",
+			"days_weekends": "週末",
+			"bell": "ミックスができたらベルで知らせる",
+			"zone": "時刻は{{zone}}です。",
+			"mixes_one": "1 ミックス",
+			"mixes_many": "{{count}} ミックス",
+			"credits_one": "約 1 クレジット",
+			"credits_many": "約 {{count}} クレジット",
+			"week": "今週：{{mixes}}、再生 {{played}}、{{credits}}",
+			"week_no_credits": "今週：{{mixes}}、再生 {{played}}",
+			"week_none": "今週はまだミックスがありません。",
+			"make_now": "今すぐ作る",
+			"making": "ミックスを作っています…",
+			"cap": "今日はもう {{count}} 回です。また明日。",
+			"left": "今日はあと {{count}} 回",
+			"no_mix": "いま用意したミックスはありません。",
+			"refused_no_bot": "まず DJ Bot を作ってください。",
+			"failed": "スケジュールを変えられませんでした。もう一度どうぞ。",
+			"paused_unopened": "用意ミックスを止めました：3 日続けて開かれませんでした。もう一度オンにしますか？",
+			"paused_failed": "用意ミックスを止めました：直近 3 回うまく作れませんでした。もう一度オンにしますか？",
+			"resume": "もう一度オンにする",
+			"invite": "毎晩ミックスを用意しましょうか？",
+			"invite_yes": "スケジュールをオン",
+			"invite_no": "いいえ"
 		}
 	},
 	ko: {
@@ -3141,6 +3605,64 @@ var CATALOGS = {
 			"ready": "{{name}}이(가) 곡을 골라요. 이 페이지에서 사용하세요. Bot 자체 채팅에는 이 앱의 데이터가 없어요.",
 			"picking": "DJ Bot이 곡을 고르는 중…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "준비된 믹스",
+			"ready_since": "{{time}}부터 준비됨",
+			"play": "이 믹스 재생",
+			"skip": "이번엔 건너뛰기",
+			"show_all": "{{count}}곡 모두 보기",
+			"show_less": "적게 보기",
+			"why_show": "왜 이 곡들일까요?",
+			"why_hide": "이유 숨기기",
+			"change": "바꾸기",
+			"calmer": "더 차분하게",
+			"upbeat": "더 신나게",
+			"new_artists": "새 아티스트",
+			"known": "아는 곡",
+			"ask_calmer": "준비된 믹스를 더 차분하게 바꿔 줘.",
+			"ask_upbeat": "준비된 믹스를 더 신나게 바꿔 줘.",
+			"ask_new_artists": "준비된 믹스를 내가 안 들어 본 아티스트로 바꿔 줘.",
+			"ask_known": "준비된 믹스를 내가 아는 곡으로 바꿔 줘.",
+			"before": "준비된 믹스: {{songs}}",
+			"changing": "믹스를 바꾸는 중…"
+		},
+		schedule: {
+			"open": "일정",
+			"close": "일정 숨기기",
+			"switch": "준비된 믹스",
+			"off_body": "DJ Bot이 고른 시간에 짧은 목록을 준비해요. 혼자 재생하지는 않아요.",
+			"times": "시간",
+			"times_hint": "최대 3개까지.",
+			"own_time": "다른 시간",
+			"add_time": "추가",
+			"remove_time": "{{time}} 빼기",
+			"days": "요일",
+			"days_every": "매일",
+			"days_weekdays": "평일",
+			"days_weekends": "주말",
+			"bell": "믹스가 준비되면 벨로 알림",
+			"zone": "시간은 {{zone}} 기준이에요.",
+			"mixes_one": "믹스 1개",
+			"mixes_many": "믹스 {{count}}개",
+			"credits_one": "약 1크레딧",
+			"credits_many": "약 {{count}}크레딧",
+			"week": "이번 주: {{mixes}}, {{played}}개 재생, {{credits}}",
+			"week_no_credits": "이번 주: {{mixes}}, {{played}}개 재생",
+			"week_none": "이번 주에는 아직 믹스가 없어요.",
+			"make_now": "지금 하나 만들기",
+			"making": "믹스를 만드는 중…",
+			"cap": "오늘 {{count}}개를 만들었어요. 내일 또 만들어요.",
+			"left": "오늘 {{count}}개 남음",
+			"no_mix": "지금 준비된 믹스가 없어요.",
+			"refused_no_bot": "먼저 DJ Bot을 만드세요.",
+			"failed": "일정을 바꾸지 못했어요. 다시 해 보세요.",
+			"paused_unopened": "준비된 믹스를 멈췄어요: 3일 연속 아무도 열지 않았어요. 다시 켤까요?",
+			"paused_failed": "준비된 믹스를 멈췄어요: 최근 3번 만들지 못했어요. 다시 켤까요?",
+			"resume": "다시 켜기",
+			"invite": "매일 저녁 믹스를 준비해 둘까요?",
+			"invite_yes": "일정 켜기",
+			"invite_no": "괜찮아요"
 		}
 	},
 	pt: {
@@ -3488,6 +4010,64 @@ var CATALOGS = {
 			"ready": "{{name}} escolhe suas músicas. Use-o nesta página: o chat dele não tem os dados deste app.",
 			"picking": "Seu Bot DJ está escolhendo músicas…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "Sua mixagem pronta",
+			"ready_since": "Pronta desde {{time}}",
+			"play": "Tocar esta mixagem",
+			"skip": "Pular esta",
+			"show_all": "Mostrar as {{count}}",
+			"show_less": "Mostrar menos",
+			"why_show": "Por que estas músicas?",
+			"why_hide": "Ocultar o porquê",
+			"change": "Mudar",
+			"calmer": "Mais calma",
+			"upbeat": "Mais animada",
+			"new_artists": "Artistas novos",
+			"known": "Músicas que conheço",
+			"ask_calmer": "Deixe minha mixagem pronta mais calma.",
+			"ask_upbeat": "Deixe minha mixagem pronta mais animada.",
+			"ask_new_artists": "Troque minha mixagem pronta por artistas que não ouvi.",
+			"ask_known": "Troque minha mixagem pronta por músicas que já conheço.",
+			"before": "Sua mixagem pronta: {{songs}}",
+			"changing": "Mudando sua mixagem…"
+		},
+		schedule: {
+			"open": "Horário",
+			"close": "Ocultar horário",
+			"switch": "Mixagens prontas",
+			"off_body": "Seu DJ Bot prepara uma lista curta nos horários que você escolher. Ele nunca toca sozinho.",
+			"times": "Horários",
+			"times_hint": "Até 3 horários.",
+			"own_time": "Outro horário",
+			"add_time": "Adicionar",
+			"remove_time": "Remover {{time}}",
+			"days": "Dias",
+			"days_every": "Todo dia",
+			"days_weekdays": "Dias úteis",
+			"days_weekends": "Fins de semana",
+			"bell": "Aviso no sino quando uma mixagem ficar pronta",
+			"zone": "Os horários são em {{zone}}.",
+			"mixes_one": "1 mixagem",
+			"mixes_many": "{{count}} mixagens",
+			"credits_one": "cerca de 1 crédito",
+			"credits_many": "cerca de {{count}} créditos",
+			"week": "Esta semana: {{mixes}}, {{played}} tocadas, {{credits}}",
+			"week_no_credits": "Esta semana: {{mixes}}, {{played}} tocadas",
+			"week_none": "Esta semana ainda não há mixagens.",
+			"make_now": "Fazer uma agora",
+			"making": "Fazendo sua mixagem…",
+			"cap": "Já são {{count}} hoje. Mais amanhã.",
+			"left": "Restam {{count}} hoje",
+			"no_mix": "Nenhuma mixagem pronta agora.",
+			"refused_no_bot": "Crie um DJ Bot primeiro.",
+			"failed": "Não deu para mudar o horário. Tente de novo.",
+			"paused_unopened": "Pausei as mixagens: ninguém abriu uma por 3 dias seguidos. Ligar de novo?",
+			"paused_failed": "Pausei as mixagens: as últimas 3 tentativas falharam. Ligar de novo?",
+			"resume": "Ligar de novo",
+			"invite": "Quer uma mixagem pronta toda noite?",
+			"invite_yes": "Ligar um horário",
+			"invite_no": "Não, obrigado"
 		}
 	},
 	ru: {
@@ -3835,6 +4415,64 @@ var CATALOGS = {
 			"ready": "{{name}} подбирает ваши песни. Пользуйтесь им с этой страницы: в его собственном чате нет данных этого приложения.",
 			"picking": "Ваш DJ-бот подбирает песни…",
 			"mark": "Бот"
+		},
+		mix: {
+			"title": "Готовая подборка",
+			"ready_since": "Готова с {{time}}",
+			"play": "Включить подборку",
+			"skip": "Пропустить эту",
+			"show_all": "Показать все {{count}}",
+			"show_less": "Показать меньше",
+			"why_show": "Почему эти песни?",
+			"why_hide": "Скрыть почему",
+			"change": "Изменить",
+			"calmer": "Спокойнее",
+			"upbeat": "Бодрее",
+			"new_artists": "Новые артисты",
+			"known": "Знакомые песни",
+			"ask_calmer": "Сделай мою готовую подборку спокойнее.",
+			"ask_upbeat": "Сделай мою готовую подборку бодрее.",
+			"ask_new_artists": "Замени мою готовую подборку на артистов, которых я не слышал.",
+			"ask_known": "Замени мою готовую подборку на песни, которые я уже знаю.",
+			"before": "Твоя готовая подборка: {{songs}}",
+			"changing": "Меняю подборку…"
+		},
+		schedule: {
+			"open": "Расписание",
+			"close": "Скрыть расписание",
+			"switch": "Готовые подборки",
+			"off_body": "Твой DJ Bot готовит короткий список в выбранное время. Сам он ничего не включает.",
+			"times": "Время",
+			"times_hint": "До 3 раз в день.",
+			"own_time": "Другое время",
+			"add_time": "Добавить",
+			"remove_time": "Убрать {{time}}",
+			"days": "Дни",
+			"days_every": "Каждый день",
+			"days_weekdays": "Будни",
+			"days_weekends": "Выходные",
+			"bell": "Заметка в колокольчике, когда подборка готова",
+			"zone": "Время указано по: {{zone}}.",
+			"mixes_one": "подборок: 1",
+			"mixes_many": "подборок: {{count}}",
+			"credits_one": "около 1 кредита",
+			"credits_many": "около {{count}} кредитов",
+			"week": "На этой неделе: {{mixes}}, включено {{played}}, {{credits}}",
+			"week_no_credits": "На этой неделе: {{mixes}}, включено {{played}}",
+			"week_none": "На этой неделе подборок пока нет.",
+			"make_now": "Сделать сейчас",
+			"making": "Готовлю подборку…",
+			"cap": "Сегодня уже {{count}}. Завтра ещё.",
+			"left": "Сегодня осталось {{count}}",
+			"no_mix": "Сейчас готовой подборки нет.",
+			"refused_no_bot": "Сначала сделай DJ Bot.",
+			"failed": "Не удалось изменить расписание. Попробуй ещё раз.",
+			"paused_unopened": "Я поставил подборки на паузу: 3 дня подряд их никто не открыл. Включить снова?",
+			"paused_failed": "Я поставил подборки на паузу: последние 3 попытки не удались. Включить снова?",
+			"resume": "Включить снова",
+			"invite": "Хочешь готовую подборку каждый вечер?",
+			"invite_yes": "Включить расписание",
+			"invite_no": "Нет, спасибо"
 		}
 	},
 	"zh-CN": {
@@ -4182,6 +4820,64 @@ var CATALOGS = {
 			"ready": "{{name}} 为你选歌。请在这个页面使用它：它自己的聊天里没有这个应用的数据。",
 			"picking": "你的 DJ Bot 正在选歌…",
 			"mark": "Bot"
+		},
+		mix: {
+			"title": "为你准备的歌单",
+			"ready_since": "{{time}} 起已备好",
+			"play": "播放这组歌",
+			"skip": "跳过这组",
+			"show_all": "显示全部 {{count}} 首",
+			"show_less": "收起",
+			"why_show": "为什么选这些歌？",
+			"why_hide": "收起理由",
+			"change": "换一换",
+			"calmer": "更安静",
+			"upbeat": "更欢快",
+			"new_artists": "新歌手",
+			"known": "我听过的歌",
+			"ask_calmer": "把我备好的歌单换得更安静些。",
+			"ask_upbeat": "把我备好的歌单换得更欢快些。",
+			"ask_new_artists": "把我备好的歌单换成我没听过的歌手。",
+			"ask_known": "把我备好的歌单换成我已经熟悉的歌。",
+			"before": "为你备好的歌单：{{songs}}",
+			"changing": "正在换歌单…"
+		},
+		schedule: {
+			"open": "定时",
+			"close": "收起定时",
+			"switch": "定时歌单",
+			"off_body": "你的 DJ Bot 会在你选的时间备好一小组歌。它从不自己播放。",
+			"times": "时间",
+			"times_hint": "最多 3 个时间。",
+			"own_time": "其他时间",
+			"add_time": "添加",
+			"remove_time": "删除 {{time}}",
+			"days": "日子",
+			"days_every": "每天",
+			"days_weekdays": "工作日",
+			"days_weekends": "周末",
+			"bell": "歌单备好时在铃铛里提醒",
+			"zone": "时间按{{zone}}计算。",
+			"mixes_one": "1 组歌",
+			"mixes_many": "{{count}} 组歌",
+			"credits_one": "约 1 个积分",
+			"credits_many": "约 {{count}} 个积分",
+			"week": "本周：{{mixes}}，播放了 {{played}} 组，{{credits}}",
+			"week_no_credits": "本周：{{mixes}}，播放了 {{played}} 组",
+			"week_none": "本周还没有歌单。",
+			"make_now": "现在做一组",
+			"making": "正在做歌单…",
+			"cap": "今天已做 {{count}} 组，明天再来。",
+			"left": "今天还能做 {{count}} 组",
+			"no_mix": "现在没有备好的歌单。",
+			"refused_no_bot": "请先做一个 DJ Bot。",
+			"failed": "没能改好定时，请再试一次。",
+			"paused_unopened": "我暂停了定时歌单：连续 3 天都没有人打开。要重新打开吗？",
+			"paused_failed": "我暂停了定时歌单：最近 3 次都没做成。要重新打开吗？",
+			"resume": "重新打开",
+			"invite": "想每天晚上都有一组备好的歌吗？",
+			"invite_yes": "打开定时",
+			"invite_no": "不用了"
 		}
 	}
 };
@@ -4727,6 +5423,70 @@ function grantCause(e) {
 		return null;
 	}
 }
+/** The times the panel offers as chips; one more of the person's own fits beside them. */
+var PRESET_TIMES = [
+	"08:00",
+	"12:30",
+	"19:00"
+];
+var isClock = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+var num = (v, d = 0) => typeof v === "number" && Number.isFinite(v) ? v : d;
+var strs = (v) => Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+/** A schedule read field by field: anything missing reads as off, empty or unknown. */
+function readSchedule(raw) {
+	const r = raw && typeof raw === "object" ? raw : {};
+	const week = r.week && typeof r.week === "object" ? r.week : {};
+	const now = r.now && typeof r.now === "object" ? r.now : {};
+	const times = Array.isArray(r.times) ? r.times.filter(isClock).slice(0, 3) : [];
+	return {
+		on: r.on === true,
+		times: times.length ? times : ["19:00"],
+		days: r.days === "weekdays" || r.days === "weekends" ? r.days : "every",
+		bell: r.bell !== false,
+		zone: typeof r.zone === "string" ? r.zone : "",
+		paused: r.paused === "unopened" || r.paused === "failed" ? r.paused : "",
+		week: {
+			mixes: num(week.mixes),
+			played: num(week.played),
+			credits: typeof week.credits === "number" && Number.isFinite(week.credits) ? week.credits : null
+		},
+		now: {
+			running: now.running === true,
+			left: Math.max(0, Math.min(5, num(now.left, 5)))
+		}
+	};
+}
+/** The ready mix, or null when there is none or it cannot be read. */
+function readMix(raw) {
+	const m = raw?.mix;
+	if (!m || typeof m !== "object" || typeof m.id !== "string" || !m.id) return null;
+	const songs = Array.isArray(m.songs) ? m.songs.filter((s) => s && typeof s.title === "string" && s.title && isPickSource(s.source)) : [];
+	if (!songs.length) return null;
+	return {
+		id: m.id,
+		made_at: num(m.made_at),
+		note: typeof m.note === "string" ? m.note : "",
+		mood_tags: strs(m.mood_tags),
+		songs: songs.map((s) => ({
+			...s,
+			artist: s.artist ?? "",
+			why: s.why ?? "",
+			tags: strs(s.tags)
+		})),
+		seen: m.seen === true
+	};
+}
+/** The refusal code in a failed Make one now, or null for another failure. */
+function mixRefusal(e) {
+	const err = e;
+	if (!err || typeof err.body !== "string") return null;
+	try {
+		const code = JSON.parse(err.body).code;
+		return code === "running" || code === "cap" || code === "no_bot" ? code : null;
+	} catch {
+		return null;
+	}
+}
 function createMoodApi(api) {
 	const openSlot = () => api.post(`${BASE}/buddy`).catch(plainRefusal);
 	return {
@@ -4834,6 +5594,28 @@ function createMoodApi(api) {
 		}).then((r) => typeof r?.turn_id === "string" ? r.turn_id : null, () => null),
 		botTurn: (id) => api.get(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
 		botStop: (id) => api.del(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
+		/** The ready-mix schedule; null when the backend has none (an older app backend). */
+		schedule: () => api.get(`${BASE}/schedule`).then(readSchedule, () => null),
+		/** Change the schedule; the whole schedule after it. Turning it on sends the browser's zone. */
+		setSchedule: (patch) => api.put(`${BASE}/schedule`, patch).then(readSchedule),
+		/** The one ready mix, or null. */
+		readyMix: () => api.get(`${BASE}/mixes/ready`).then(readMix, () => null),
+		/** The card was on screen (opened), or, *played*, the person pressed Play. */
+		mixSeen: (id, played = false) => api.post(`${BASE}/mixes/${encodeURIComponent(id)}/seen`, played ? { played: true } : void 0).then(() => true, () => false),
+		/** Skip this one. */
+		mixDismiss: (id) => api.post(`${BASE}/mixes/${encodeURIComponent(id)}/dismiss`),
+		/** Make one now: the schedule with the run going, or the backend's refusal. */
+		runMix: () => api.post(`${BASE}/mixes/run`).then((r) => ({
+			schedule: readSchedule(r),
+			refused: null
+		}), (e) => {
+			const refused = mixRefusal(e);
+			if (!refused) throw e;
+			return {
+				schedule: null,
+				refused
+			};
+		}),
 		/** Send one turn through the backend; a refusal rejects. Returns the slot key the turn went to. */
 		ask: async (message) => {
 			return (await api.post(`${BASE}/buddy/send`, { message }).catch(plainRefusal)).key;
@@ -4872,6 +5654,420 @@ var CARD_STYLE = {
 	background: "color-mix(in oklab, var(--card) 82%, transparent)",
 	backdropFilter: "blur(12px)"
 };
+var MIX_CHANGES = [
+	"calmer",
+	"upbeat",
+	"new_artists",
+	"known"
+];
+function locale$1() {
+	try {
+		return activeLocale() || "en";
+	} catch {
+		return "en";
+	}
+}
+/** "7:02 PM" today, "Tue 7:02 PM" on another day, in the person's language. */
+function readySince(madeAt, now = Date.now()) {
+	const made = /* @__PURE__ */ new Date(madeAt * 1e3);
+	const today = new Date(now).toDateString() === made.toDateString();
+	try {
+		return new Intl.DateTimeFormat(locale$1(), today ? {
+			hour: "numeric",
+			minute: "2-digit"
+		} : {
+			weekday: "short",
+			hour: "numeric",
+			minute: "2-digit"
+		}).format(made);
+	} catch {
+		return made.toLocaleTimeString();
+	}
+}
+function ReadyMix({ mix, botName, busy, onPlay, onSkip, onChange }) {
+	const [all, setAll] = useState(false);
+	const [why, setWhy] = useState(false);
+	const shown = all ? mix.songs : mix.songs.slice(0, 3);
+	const hasWhy = mix.songs.some((s) => s.why);
+	return /* @__PURE__ */ jsxs("section", {
+		className: "rounded-2xl border border-[var(--accent)] p-3",
+		style: CARD_STYLE,
+		"aria-labelledby": "mood-mix-title",
+		"data-testid": "mood-ready-mix",
+		children: [
+			/* @__PURE__ */ jsxs("header", {
+				className: "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5",
+				children: [/* @__PURE__ */ jsxs("h2", {
+					id: "mood-mix-title",
+					className: "flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]",
+					children: [/* @__PURE__ */ jsx(Bot, {
+						size: 14,
+						"aria-hidden": "true"
+					}), t("mix.title")]
+				}), /* @__PURE__ */ jsx("span", {
+					className: "text-xs text-[var(--muted)]",
+					"data-testid": "mood-mix-since",
+					children: mix.made_at ? t("mix.ready_since", { time: readySince(mix.made_at) }) : botName
+				})]
+			}),
+			mix.note && /* @__PURE__ */ jsx("p", {
+				className: "mt-1 text-sm text-[var(--text)]",
+				"data-testid": "mood-mix-note",
+				children: mix.note
+			}),
+			mix.mood_tags.length > 0 && /* @__PURE__ */ jsx("p", {
+				className: "mt-1.5 flex flex-wrap gap-1",
+				children: mix.mood_tags.map((tag) => /* @__PURE__ */ jsx("span", {
+					className: "rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--muted)]",
+					children: tag
+				}, tag))
+			}),
+			/* @__PURE__ */ jsx("ol", {
+				className: "mt-2 flex flex-col gap-1",
+				"data-testid": "mood-mix-songs",
+				children: shown.map((s, i) => /* @__PURE__ */ jsxs("li", {
+					className: "text-sm text-[var(--text)]",
+					"data-testid": "mood-mix-song",
+					children: [
+						/* @__PURE__ */ jsxs("span", {
+							className: "mr-1.5 text-xs text-[var(--muted)]",
+							children: [i + 1, "."]
+						}),
+						/* @__PURE__ */ jsx("span", {
+							className: "font-semibold",
+							children: s.title
+						}),
+						s.artist && /* @__PURE__ */ jsxs("span", {
+							className: "text-[var(--muted)]",
+							children: [" · ", s.artist]
+						}),
+						why && s.why && /* @__PURE__ */ jsx("span", {
+							className: "mt-0.5 block pl-4 text-xs text-[var(--muted)]",
+							"data-testid": "mood-mix-why",
+							children: s.why
+						})
+					]
+				}, `${s.title}|${s.artist}|${i}`))
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "mt-1 flex flex-wrap gap-x-3",
+				children: [mix.songs.length > 3 && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "text-xs text-[var(--accent)] hover:underline",
+					onClick: () => setAll((a) => !a),
+					"aria-expanded": all,
+					children: all ? t("mix.show_less") : t("mix.show_all", { count: mix.songs.length })
+				}), hasWhy && /* @__PURE__ */ jsx("button", {
+					type: "button",
+					className: "text-xs text-[var(--accent)] hover:underline",
+					onClick: () => setWhy((w) => !w),
+					"aria-expanded": why,
+					children: why ? t("mix.why_hide") : t("mix.why_show")
+				})]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "mt-3 flex flex-wrap gap-2",
+				children: [/* @__PURE__ */ jsxs(Btn, {
+					primary: true,
+					onClick: onPlay,
+					"data-testid": "mood-mix-play",
+					children: [/* @__PURE__ */ jsx(Play, {
+						size: 13,
+						"aria-hidden": "true"
+					}), t("mix.play")]
+				}), /* @__PURE__ */ jsxs(Btn, {
+					onClick: onSkip,
+					"data-testid": "mood-mix-skip",
+					children: [/* @__PURE__ */ jsx(X, {
+						size: 13,
+						"aria-hidden": "true"
+					}), t("mix.skip")]
+				})]
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "mt-2 flex flex-wrap items-center gap-1.5",
+				role: "group",
+				"aria-label": t("mix.change"),
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "text-xs text-[var(--muted)]",
+					children: t("mix.change")
+				}), MIX_CHANGES.map((c) => /* @__PURE__ */ jsx("button", {
+					type: "button",
+					disabled: busy,
+					onClick: () => onChange(c),
+					className: "mm-press rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text)] hover:bg-[var(--bg-hover)] disabled:opacity-50",
+					children: t(`mix.${c}`)
+				}, c))]
+			})
+		]
+	});
+}
+// src/SchedulePanel.tsx
+/**
+* The ready-mix schedule (design-mm 3.3, plan-review-3 L2-L4): one switch,
+* Times (up to 3), Days and the bell note. The time zone is a plain line, set
+* from the browser when the switch goes on. "Make one now" runs one mix at
+* once, at most 5 a day, and greys out while one runs. The page polls while a
+* run is going; this panel only shows what the schedule says.
+*/
+function locale() {
+	try {
+		return activeLocale() || "en";
+	} catch {
+		return "en";
+	}
+}
+/** The browser's own zone, sent when the switch goes on. */
+function browserZone() {
+	try {
+		return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+	} catch {
+		return "UTC";
+	}
+}
+/** "19:00" as the person's language writes a clock time ("7:00 PM"). */
+function clockLabel(hhmm) {
+	const [h, m] = hhmm.split(":").map(Number);
+	try {
+		return new Intl.DateTimeFormat(locale(), {
+			hour: "numeric",
+			minute: "2-digit",
+			timeZone: "UTC"
+		}).format(new Date(Date.UTC(2e3, 0, 1, h, m)));
+	} catch {
+		return hhmm;
+	}
+}
+/** A zone's everyday name ("Pacific Time"), or the zone id when the browser has none. */
+function zoneLabel(zone) {
+	try {
+		return new Intl.DateTimeFormat(locale(), {
+			timeZone: zone,
+			timeZoneName: "longGeneric"
+		}).formatToParts(/* @__PURE__ */ new Date()).find((p) => p.type === "timeZoneName")?.value || zone;
+	} catch {
+		return zone;
+	}
+}
+/** The week line (L11): credits only when the host reported them. */
+function weekLine(week) {
+	if (!week.mixes) return t("schedule.week_none");
+	const mixes = week.mixes === 1 ? t("schedule.mixes_one") : t("schedule.mixes_many", { count: week.mixes });
+	if (week.credits === null) return t("schedule.week_no_credits", {
+		mixes,
+		played: week.played
+	});
+	const n = week.credits >= 1 ? Math.round(week.credits) : Math.round(week.credits * 10) / 10;
+	const credits = n === 1 ? t("schedule.credits_one") : t("schedule.credits_many", { count: n });
+	return t("schedule.week", {
+		mixes,
+		played: week.played,
+		credits
+	});
+}
+var DAYS = [
+	"every",
+	"weekdays",
+	"weekends"
+];
+function SchedulePanel({ schedule, hasMix, save, makeNow }) {
+	const [saving, setSaving] = useState(false);
+	const [failed, setFailed] = useState(false);
+	const [own, setOwn] = useState("");
+	const [refused, setRefused] = useState(null);
+	const [starting, setStarting] = useState(false);
+	const { on, times } = schedule;
+	const full = times.length >= 3;
+	const change = (patch) => {
+		if (saving) return;
+		setSaving(true);
+		setFailed(false);
+		save(patch).catch(() => setFailed(true)).finally(() => setSaving(false));
+	};
+	const toggle = (next) => change(next ? {
+		on: true,
+		zone: browserZone()
+	} : { on: false });
+	const sorted = (list) => [...new Set(list)].sort();
+	const flipTime = (hhmm) => {
+		if (times.includes(hhmm)) {
+			if (times.length > 1) change({ times: times.filter((x) => x !== hhmm) });
+		} else if (!full) change({ times: sorted([...times, hhmm]) });
+	};
+	const addOwn = () => {
+		if (!/^\d\d:\d\d$/.test(own) || times.includes(own) || full) return;
+		change({ times: sorted([...times, own]) });
+		setOwn("");
+	};
+	const run = () => {
+		if (starting || schedule.now.running || schedule.now.left <= 0) return;
+		setStarting(true);
+		setRefused(null);
+		makeNow().then((r) => setRefused(r), () => setFailed(true)).finally(() => setStarting(false));
+	};
+	const running = starting || schedule.now.running;
+	const capped = schedule.now.left <= 0;
+	const ownTimes = times.filter((x) => !PRESET_TIMES.includes(x));
+	const chip = (hhmm, removable = false) => {
+		const picked = times.includes(hhmm);
+		return /* @__PURE__ */ jsxs("button", {
+			type: "button",
+			"aria-pressed": picked,
+			"aria-label": removable ? t("schedule.remove_time", { time: clockLabel(hhmm) }) : clockLabel(hhmm),
+			disabled: saving || !picked && full || picked && times.length === 1,
+			onClick: () => flipTime(hhmm),
+			className: `mm-press inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs disabled:opacity-50 ${picked ? "border-[var(--accent)] bg-[var(--accent-subtle)] font-semibold text-[var(--accent)]" : "border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg-hover)]"}`,
+			children: [clockLabel(hhmm), removable && /* @__PURE__ */ jsx(X, {
+				size: 11,
+				"aria-hidden": "true"
+			})]
+		}, hhmm);
+	};
+	return /* @__PURE__ */ jsxs("div", {
+		className: "mt-2 flex flex-col gap-3 border-t border-[var(--border)] pt-2",
+		"data-testid": "mood-schedule-panel",
+		children: [
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ jsx("span", {
+					className: "text-sm font-semibold text-[var(--text)]",
+					children: t("schedule.switch")
+				}), /* @__PURE__ */ jsx("button", {
+					type: "button",
+					role: "switch",
+					"aria-checked": on,
+					"aria-label": t("schedule.switch"),
+					disabled: saving,
+					onClick: () => toggle(!on),
+					className: `relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${on ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`,
+					"data-testid": "mood-schedule-switch",
+					children: /* @__PURE__ */ jsx("span", {
+						className: "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
+						style: { transform: `translateX(${on ? 22 : 2}px)` }
+					})
+				})]
+			}),
+			schedule.paused && !on && /* @__PURE__ */ jsxs("div", {
+				role: "status",
+				className: "rounded-xl border border-[var(--accent)] px-3 py-2 text-sm text-[var(--text)]",
+				"data-testid": "mood-schedule-paused",
+				children: [/* @__PURE__ */ jsx("p", { children: t(`schedule.paused_${schedule.paused}`) }), /* @__PURE__ */ jsx("div", {
+					className: "mt-2",
+					children: /* @__PURE__ */ jsx(Btn, {
+						primary: true,
+						onClick: () => toggle(true),
+						disabled: saving,
+						children: t("schedule.resume")
+					})
+				})]
+			}),
+			!on && !schedule.paused && /* @__PURE__ */ jsx("p", {
+				className: "text-xs text-[var(--muted)]",
+				children: t("schedule.off_body")
+			}),
+			on && /* @__PURE__ */ jsxs(Fragment, { children: [
+				/* @__PURE__ */ jsxs("fieldset", {
+					className: "flex flex-col gap-1.5",
+					children: [
+						/* @__PURE__ */ jsx("legend", {
+							className: "mb-1 text-xs font-semibold text-[var(--muted)]",
+							children: t("schedule.times")
+						}),
+						/* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center gap-1.5",
+							"data-testid": "mood-schedule-times",
+							children: [PRESET_TIMES.map((x) => chip(x)), ownTimes.map((x) => chip(x, true))]
+						}),
+						full ? /* @__PURE__ */ jsx("p", {
+							className: "text-xs text-[var(--muted)]",
+							"data-testid": "mood-schedule-full",
+							children: t("schedule.times_hint")
+						}) : /* @__PURE__ */ jsxs("div", {
+							className: "flex flex-wrap items-center gap-1.5",
+							children: [/* @__PURE__ */ jsx("input", {
+								type: "time",
+								value: own,
+								onChange: (e) => setOwn(e.target.value),
+								"aria-label": t("schedule.own_time"),
+								className: "rounded-lg border border-[var(--border)] bg-transparent px-2 py-1 text-xs text-[var(--text)]"
+							}), /* @__PURE__ */ jsxs(Btn, {
+								onClick: addOwn,
+								disabled: saving || !own,
+								children: [/* @__PURE__ */ jsx(Plus, {
+									size: 12,
+									"aria-hidden": "true"
+								}), t("schedule.add_time")]
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ jsxs("fieldset", { children: [/* @__PURE__ */ jsx("legend", {
+					className: "mb-1 text-xs font-semibold text-[var(--muted)]",
+					children: t("schedule.days")
+				}), /* @__PURE__ */ jsx("div", {
+					className: "flex flex-wrap gap-1.5",
+					role: "radiogroup",
+					"aria-label": t("schedule.days"),
+					children: DAYS.map((d) => /* @__PURE__ */ jsx("button", {
+						type: "button",
+						role: "radio",
+						"aria-checked": schedule.days === d,
+						disabled: saving,
+						onClick: () => schedule.days !== d && change({ days: d }),
+						className: `mm-press rounded-full border px-3 py-1 text-xs ${schedule.days === d ? "border-[var(--accent)] bg-[var(--accent-subtle)] font-semibold text-[var(--accent)]" : "border-[var(--border)] text-[var(--text)] hover:bg-[var(--bg-hover)]"}`,
+						children: t(`schedule.days_${d}`)
+					}, d))
+				})] }),
+				/* @__PURE__ */ jsxs("label", {
+					className: "flex items-center gap-2 text-sm text-[var(--text)]",
+					children: [/* @__PURE__ */ jsx("input", {
+						type: "checkbox",
+						checked: schedule.bell,
+						disabled: saving,
+						onChange: (e) => change({ bell: e.target.checked })
+					}), t("schedule.bell")]
+				}),
+				/* @__PURE__ */ jsx("p", {
+					className: "text-xs text-[var(--muted)]",
+					"data-testid": "mood-schedule-zone",
+					children: t("schedule.zone", { zone: zoneLabel(schedule.zone || browserZone()) })
+				})
+			] }),
+			on && !hasMix && !schedule.now.running && /* @__PURE__ */ jsx("p", {
+				className: "text-xs text-[var(--muted)]",
+				"data-testid": "mood-schedule-no-mix",
+				children: t("schedule.no_mix")
+			}),
+			/* @__PURE__ */ jsx("p", {
+				className: "text-xs text-[var(--muted)]",
+				"data-testid": "mood-schedule-week",
+				children: weekLine(schedule.week)
+			}),
+			/* @__PURE__ */ jsxs("div", {
+				className: "flex flex-wrap items-center gap-2",
+				children: [/* @__PURE__ */ jsxs(Btn, {
+					onClick: run,
+					disabled: running || capped,
+					"data-testid": "mood-schedule-make-now",
+					children: [/* @__PURE__ */ jsx(Sparkles, {
+						size: 13,
+						"aria-hidden": "true"
+					}), running ? t("schedule.making") : t("schedule.make_now")]
+				}), /* @__PURE__ */ jsx("span", {
+					className: "text-xs text-[var(--muted)]",
+					"data-testid": "mood-schedule-left",
+					children: capped ? t("schedule.cap", { count: 5 }) : refused === "no_bot" ? t("schedule.refused_no_bot") : running ? "" : t("schedule.left", { count: schedule.now.left })
+				})]
+			}),
+			failed && /* @__PURE__ */ jsx("p", {
+				role: "alert",
+				className: "text-xs",
+				style: { color: "var(--danger)" },
+				children: t("schedule.failed")
+			})
+		]
+	});
+}
 // src/Banner.tsx
 function Banner({ title, body, icon, children, testId }) {
 	return /* @__PURE__ */ jsxs("section", {
@@ -8195,6 +9391,23 @@ function saveView(view) {
 * playable left.
 */
 var errMessage = (e) => e instanceof Error ? e.message : typeof e === "string" ? e : "";
+/** Poll cadence while a ready mix is being made (Make one now). */
+var MIX_POLL_MS = 3e3;
+/** This browser's memory of the ready mix already played or changed, and of "No thanks" to the schedule line. */
+var MIX_DONE_KEY = "mood-music:mix-done";
+var INVITE_KEY = "mood-music:schedule-invite";
+var readLocal = (key) => {
+	try {
+		return window.localStorage.getItem(key) ?? "";
+	} catch {
+		return "";
+	}
+};
+var writeLocal = (key, value) => {
+	try {
+		window.localStorage.setItem(key, value);
+	} catch {}
+};
 /** Poll cadence while the buddy works. */
 var POLL_MS = 1e3;
 var MOOD_LABELS = {
@@ -8353,6 +9566,12 @@ function MoodMusicPage() {
 	botRef.current = botInfo;
 	const [makingBot, setMakingBot] = useState(false);
 	const [botError, setBotError] = useState("");
+	const [schedule, setSchedule] = useState(null);
+	const [mix, setMix] = useState(null);
+	const [mixDone, setMixDone] = useState(() => readLocal(MIX_DONE_KEY));
+	const [scheduleOpen, setScheduleOpen] = useState(false);
+	const [inviteHidden, setInviteHidden] = useState(() => readLocal(INVITE_KEY) === "no");
+	const extraBeforeRef = useRef([]);
 	const [droppedAll, setDroppedAll] = useState(0);
 	const [notice, setNotice] = useState(null);
 	const [dismissedRemember, setDismissedRemember] = useState("");
@@ -8559,7 +9778,9 @@ function MoodMusicPage() {
 		const bot = botRef.current;
 		if (viaBot && bot?.state === "ready") {
 			const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => void 0) : void 0;
-			const before = beforeLines(conversation(withBotTurns(read, bot.turns)));
+			const extra = extraBeforeRef.current;
+			extraBeforeRef.current = [];
+			const before = [...beforeLines(conversation(withBotTurns(read, bot.turns))), ...extra];
 			const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0);
 			if (id) {
 				lastAskRef.current = message;
@@ -9411,6 +10632,116 @@ function MoodMusicPage() {
 			setBotError(code);
 		}).finally(() => setMakingBot(false));
 	};
+	const botReady = botInfo?.state === "ready";
+	useEffect(() => {
+		if (!botReady) return;
+		let live = true;
+		moodApi.schedule().then((s) => {
+			if (live) setSchedule(s);
+		});
+		moodApi.readyMix().then((m) => {
+			if (live) setMix(m);
+		});
+		return () => {
+			live = false;
+		};
+	}, [botReady, moodApi]);
+	const mixRunning = !!schedule?.now.running;
+	useEffect(() => {
+		if (!mixRunning) return;
+		const id = setInterval(() => {
+			moodApi.schedule().then((s) => {
+				if (!s) return;
+				setSchedule(s);
+				if (!s.now.running) moodApi.readyMix().then(setMix);
+			});
+		}, MIX_POLL_MS);
+		return () => clearInterval(id);
+	}, [mixRunning, moodApi]);
+	const shownMix = botReady && mix && mix.id !== mixDone ? mix : null;
+	const shownMixId = tab === "listen" && shownMix && !shownMix.seen ? shownMix.id : "";
+	useEffect(() => {
+		if (!shownMixId) return;
+		moodApi.mixSeen(shownMixId);
+		setMix((m) => m && m.id === shownMixId ? {
+			...m,
+			seen: true
+		} : m);
+	}, [shownMixId, moodApi]);
+	const doneWithMix = (id) => {
+		writeLocal(MIX_DONE_KEY, id);
+		setMixDone(id);
+	};
+	/** Play this mix: it becomes Up next, and its first song plays as a queued pick does. */
+	const playMix = () => {
+		const m = shownMix;
+		if (!m || busy) return;
+		run(async () => {
+			moodApi.mixSeen(m.id, true);
+			const { queue: next } = await moodApi.setQueue({
+				source: `ready-mix:${m.id}`,
+				mood_tags: m.mood_tags,
+				picks: m.songs
+			});
+			doneWithMix(m.id);
+			setState(await moodApi.state());
+			setCurrentId(next[0]?.id ?? null);
+			if (next[0]) setAction({
+				kind: "play",
+				pickId: next[0].id
+			});
+		});
+	};
+	const skipMix = () => {
+		const m = shownMix;
+		if (!m) return;
+		doneWithMix(m.id);
+		moodApi.mixDismiss(m.id).catch(() => void 0);
+	};
+	/** A change chip: one more Bot turn, with the mix as the earlier conversation; its list lands in Up next. */
+	const changeMix = (change) => {
+		const m = shownMix;
+		if (!m || working) return;
+		extraBeforeRef.current = [{
+			who: "buddy",
+			text: t("mix.before", { songs: m.songs.map((s) => s.artist ? `${s.title} - ${s.artist}` : s.title).join("; ") })
+		}];
+		let sent = false;
+		send("say", t(`mix.ask_${change}`), () => {
+			sent = true;
+		});
+		if (!sent) {
+			extraBeforeRef.current = [];
+			return;
+		}
+		doneWithMix(m.id);
+	};
+	const saveSchedule = async (patch) => {
+		setSchedule(await moodApi.setSchedule(patch));
+	};
+	const makeMixNow = async () => {
+		const r = await moodApi.runMix();
+		if (r.schedule) setSchedule(r.schedule);
+		else if (r.refused === "running") setSchedule((s) => s ? {
+			...s,
+			now: {
+				...s.now,
+				running: true
+			}
+		} : s);
+		else if (r.refused === "cap") setSchedule((s) => s ? {
+			...s,
+			now: {
+				...s.now,
+				left: 0
+			}
+		} : s);
+		return r.refused;
+	};
+	const hideInvite = () => {
+		writeLocal(INVITE_KEY, "no");
+		setInviteHidden(true);
+	};
 	const openFullChat = () => {
 		if (slotRef.current) openChat({ slotKey: slotRef.current });
 	};
@@ -9516,7 +10847,59 @@ function MoodMusicPage() {
 					onClick: () => navigate("/apps/detail/mood-music"),
 					children: t("bot.approve_button")
 				})
-			})
+			}),
+			botState === "ready" && schedule && /* @__PURE__ */ jsxs(Fragment, { children: [
+				schedule.paused && !schedule.on && !scheduleOpen && /* @__PURE__ */ jsxs("p", {
+					className: "mt-1.5 text-xs text-[var(--text)]",
+					"data-testid": "mood-schedule-paused-line",
+					children: [
+						t(`schedule.paused_${schedule.paused}`),
+						" ",
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "text-[var(--accent)] hover:underline",
+							onClick: () => setScheduleOpen(true),
+							children: t("schedule.resume")
+						})
+					]
+				}),
+				!schedule.on && !schedule.paused && !scheduleOpen && !inviteHidden && (state?.played?.length ?? 0) > 0 && /* @__PURE__ */ jsxs("p", {
+					className: "mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text)]",
+					"data-testid": "mood-schedule-invite",
+					children: [
+						/* @__PURE__ */ jsx("span", { children: t("schedule.invite") }),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "font-semibold text-[var(--accent)] hover:underline",
+							onClick: () => setScheduleOpen(true),
+							children: t("schedule.invite_yes")
+						}),
+						/* @__PURE__ */ jsx("button", {
+							type: "button",
+							className: "text-[var(--muted)] hover:underline",
+							onClick: hideInvite,
+							children: t("schedule.invite_no")
+						})
+					]
+				}),
+				/* @__PURE__ */ jsx("div", {
+					className: "mt-1.5",
+					children: /* @__PURE__ */ jsx("button", {
+						type: "button",
+						"aria-expanded": scheduleOpen,
+						onClick: () => setScheduleOpen((o) => !o),
+						className: "text-xs font-semibold text-[var(--accent)] hover:underline",
+						"data-testid": "mood-schedule-toggle",
+						children: scheduleOpen ? t("schedule.close") : t("schedule.open")
+					})
+				}),
+				scheduleOpen && /* @__PURE__ */ jsx(SchedulePanel, {
+					schedule,
+					hasMix: !!shownMix,
+					save: saveSchedule,
+					makeNow: makeMixNow
+				})
+			] })
 		]
 	}) : null;
 	const unready = browserMode ? null : /* @__PURE__ */ jsx(Banner, {
@@ -9624,6 +11007,14 @@ function MoodMusicPage() {
 								className: "mm-col flex min-w-0 flex-col gap-3",
 								"data-testid": "mood-chat-column",
 								children: [
+									shownMix && /* @__PURE__ */ jsx(ReadyMix, {
+										mix: shownMix,
+										botName: botInfo?.name || t("bot.title"),
+										busy: working,
+										onPlay: playMix,
+										onSkip: skipMix,
+										onChange: changeMix
+									}),
 									/* @__PURE__ */ jsxs("div", {
 										className: "flex flex-wrap items-center gap-2",
 										children: [

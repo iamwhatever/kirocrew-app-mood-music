@@ -1,0 +1,211 @@
+// The ready mix (design-mm T2, plan-review-3 L11): a list the DJ Bot made ahead
+// of time, at the top of the Listen tab. Play puts it in Up next, "Skip this
+// one" puts it away for good, a change chip asks the Bot again with the mix as
+// the earlier conversation, and with no Bot or no mix there is no card.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { t } from '../src/i18n'
+import { readMix, type BotInfo, type MoodState, type ReadyMix as Mix } from '../src/api'
+import ReadyMix, { MIX_FIRST, readySince } from '../src/ReadyMix'
+
+const mock = vi.hoisted(() => ({
+  api: {
+    state: vi.fn(), addMoment: vi.fn(), setQueue: vi.fn(), feedback: vi.fn(), verifyPicks: vi.fn(),
+    addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(), near: vi.fn(),
+    openSlot: vi.fn(), getSlot: vi.fn(), bot: vi.fn(), botAsk: vi.fn(async (..._args: unknown[]): Promise<unknown> => null), botTurn: vi.fn(), botStop: vi.fn(), makeBot: vi.fn(), ask: vi.fn(), approve: vi.fn(), stop: vi.fn(), setSettings: vi.fn(),
+    setPlaySteps: vi.fn(), forgetPlaySteps: vi.fn(), setPlayback: vi.fn(), claimEnded: vi.fn(),
+    schedule: vi.fn(), setSchedule: vi.fn(), readyMix: vi.fn(), mixSeen: vi.fn(), mixDismiss: vi.fn(), runMix: vi.fn(),
+  },
+}))
+vi.mock('../src/api', async orig => {
+  const real = await orig<typeof import('../src/api')>()
+  return { ...real, createMoodApi: () => mock.api }
+})
+
+import MoodMusicPage, { MIX_DONE_KEY } from '../src/MoodMusicPage'
+import { resetStubMedia, stubMedia } from './stubs/app-sdk'
+
+const api = mock.api
+const KEY = 'dashboard:mood-music-dj'
+const TURN = 'a'.repeat(32)
+const MIX_ID = 'f'.repeat(32)
+const song = (n: number) => ({ title: `Song ${n}`, artist: `Artist ${n}`, why: `Why ${n}`, tags: [], source: 'youtube' as const, video_id: `vid${n}xxxxxx` })
+const MIX: Mix = {
+  id: MIX_ID, made_at: Math.floor(Date.now() / 1000) - 60, note: 'Last few evenings you went for quiet piano.',
+  mood_tags: ['calm', 'piano'], songs: [1, 2, 3, 4, 5].map(song), seen: false,
+}
+const BASE: MoodState = {
+  moments: [], queue: [], feedback: [], last_source: '', memory: [],
+  settings: { explore: 'balanced', record_open: false, continuous: true, view_open: true },
+}
+const READY: BotInfo = { state: 'ready', member_id: 'm1', name: 'Mood Music Bot', turns: [] }
+const SCHEDULE = {
+  on: false, times: ['19:00'], days: 'every', bell: true, zone: 'UTC', paused: '',
+  week: { mixes: 0, played: 0, credits: null }, now: { running: false, left: 5 },
+}
+
+async function flush(ms = 0) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+}
+async function open() {
+  render(<MoodMusicPage />)
+  await flush()
+  await flush()
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.clearAllMocks()
+  window.localStorage.clear()
+  resetStubMedia()
+  stubMedia.error = 'no_tab'
+  api.state.mockResolvedValue(BASE)
+  api.bot.mockResolvedValue(READY)
+  api.schedule.mockResolvedValue(SCHEDULE)
+  api.readyMix.mockResolvedValue(MIX)
+  api.mixSeen.mockResolvedValue(true)
+  api.mixDismiss.mockResolvedValue({ ok: true })
+  api.openSlot.mockResolvedValue({ key: KEY })
+  api.getSlot.mockResolvedValue({ running: false, messages: [] })
+  api.ask.mockResolvedValue(KEY)
+  api.near.mockResolvedValue(null)
+  api.verifyPicks.mockImplementation(async (picks: unknown[]) => ({ picks, dropped: {} }))
+  api.setQueue.mockResolvedValue({ queue: [{ ...song(1), id: '1'.repeat(32), feedback: '' }] })
+  api.setSettings.mockResolvedValue({})
+  api.markUsed.mockResolvedValue({ marked: 0 })
+})
+
+afterEach(() => {
+  cleanup()
+  window.localStorage.clear()
+  vi.useRealTimers()
+})
+
+describe('the ready-mix card', () => {
+  const renderCard = (over: Partial<Mix> = {}, busy = false) => {
+    const on = { onPlay: vi.fn(), onSkip: vi.fn(), onChange: vi.fn() }
+    render(<ReadyMix mix={{ ...MIX, ...over }} botName="Bot" busy={busy} {...on} />)
+    return on
+  }
+
+  it('shows three songs first, and all five on "Show all 5"', () => {
+    renderCard()
+    expect(screen.getAllByTestId('mood-mix-song')).toHaveLength(MIX_FIRST)
+    fireEvent.click(screen.getByRole('button', { name: t('mix.show_all', { count: 5 }) }))
+    expect(screen.getAllByTestId('mood-mix-song')).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: t('mix.show_less') }))
+    expect(screen.getAllByTestId('mood-mix-song')).toHaveLength(MIX_FIRST)
+  })
+
+  it('folds the why lines until asked', () => {
+    renderCard()
+    expect(screen.queryByTestId('mood-mix-why')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.why_show') }))
+    expect(screen.getAllByTestId('mood-mix-why')[0]).toHaveTextContent('Why 1')
+  })
+
+  it('has no "Show all" with three songs or fewer, and no why toggle without why lines', () => {
+    renderCard({ songs: [1, 2, 3].map(n => ({ ...song(n), why: '' })) })
+    expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('mix.why_show') })).toBeNull()
+  })
+
+  it('says when it was ready in plain words, the Bot note, and the mood tags', () => {
+    renderCard()
+    expect(screen.getByTestId('mood-mix-since')).toHaveTextContent(t('mix.ready_since', { time: readySince(MIX.made_at) }))
+    expect(screen.getByTestId('mood-mix-since').textContent).not.toMatch(/Made/)
+    expect(screen.getByTestId('mood-mix-note')).toHaveTextContent('quiet piano')
+    expect(screen.getByText('piano')).toBeInTheDocument()
+  })
+
+  it('names the day for a mix made on another day', () => {
+    const now = Date.UTC(2026, 11, 30, 12, 0)
+    expect(readySince(now / 1000 - 3 * 86400, now)).not.toBe(readySince(now / 1000 - 60, now))
+  })
+
+  it('has Play, "Skip this one" and four change chips; chips wait while a turn is out', () => {
+    const on = renderCard({}, true)
+    fireEvent.click(screen.getByTestId('mood-mix-play'))
+    fireEvent.click(screen.getByRole('button', { name: t('mix.skip') }))
+    expect(on.onPlay).toHaveBeenCalledTimes(1)
+    expect(on.onSkip).toHaveBeenCalledTimes(1)
+    const chips = within(screen.getByRole('group', { name: t('mix.change') })).getAllByRole('button')
+    expect(chips.map(c => c.textContent)).toEqual([t('mix.calmer'), t('mix.upbeat'), t('mix.new_artists'), t('mix.known')])
+    expect(chips.every(c => (c as HTMLButtonElement).disabled)).toBe(true)
+  })
+})
+
+describe('the ready mix on the page', () => {
+  it('sits at the top of the Listen tab and counts as opened once', async () => {
+    await open()
+    const column = screen.getByTestId('mood-chat-column')
+    expect(column.firstElementChild).toBe(screen.getByTestId('mood-ready-mix'))
+    expect(api.mixSeen).toHaveBeenCalledTimes(1)
+    expect(api.mixSeen).toHaveBeenCalledWith(MIX_ID)
+  })
+
+  it('Play puts its songs in Up next and says it was played', async () => {
+    await open()
+    fireEvent.click(screen.getByTestId('mood-mix-play'))
+    await flush()
+    expect(api.mixSeen).toHaveBeenCalledWith(MIX_ID, true)
+    expect(api.setQueue).toHaveBeenCalledWith({ source: `ready-mix:${MIX_ID}`, mood_tags: ['calm', 'piano'], picks: MIX.songs })
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+  })
+
+  it('"Skip this one" puts it away, also after a reload', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.skip') }))
+    await flush()
+    expect(api.mixDismiss).toHaveBeenCalledWith(MIX_ID)
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    expect(window.localStorage.getItem(MIX_DONE_KEY)).toBe(MIX_ID)
+    cleanup()
+    await open()
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+  })
+
+  it('a change chip asks the Bot again, with the mix as the earlier conversation', async () => {
+    api.botAsk.mockResolvedValue(TURN)
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'running' })
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.calmer') }))
+    await flush()
+    const [message, before] = api.botAsk.mock.calls[0] as [string, { who: string; text: string }[]]
+    expect(message).toContain(t('mix.ask_calmer'))
+    expect(before.at(-1)).toEqual({ who: 'buddy', text: t('mix.before', { songs: MIX.songs.map(s => `${s.title} - ${s.artist}`).join('; ') }) })
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    expect(screen.getByTestId('mood-status')).toHaveTextContent(t('bot.picking'))
+  })
+
+  it('a newer mix shows again after one was skipped', async () => {
+    window.localStorage.setItem(MIX_DONE_KEY, 'e'.repeat(32))
+    await open()
+    expect(screen.getByTestId('mood-ready-mix')).toBeInTheDocument()
+  })
+
+  it('shows no card when no mix is ready', async () => {
+    api.readyMix.mockResolvedValue(null)
+    await open()
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    expect(api.mixSeen).not.toHaveBeenCalled()
+  })
+
+  it('reads no mix and shows no card without a Bot', async () => {
+    api.bot.mockResolvedValue({ state: 'none', turns: [] })
+    await open()
+    expect(api.readyMix).not.toHaveBeenCalled()
+    expect(api.schedule).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+  })
+})
+
+describe('reading a mix from the backend', () => {
+  it('keeps only songs it can play, and drops a mix with none', () => {
+    expect(readMix({ mix: null })).toBeNull()
+    expect(readMix({})).toBeNull()
+    expect(readMix({ mix: { id: 'x', songs: [{ title: 'A', source: 'nowhere' }] } })).toBeNull()
+    const m = readMix({ mix: { id: 'x', made_at: 5, songs: [{ title: 'A', source: 'youtube' }, { title: '', source: 'youtube' }] } })
+    expect(m).toEqual({ id: 'x', made_at: 5, note: '', mood_tags: [], seen: false, songs: [{ title: 'A', artist: '', why: '', tags: [], source: 'youtube' }] })
+  })
+})

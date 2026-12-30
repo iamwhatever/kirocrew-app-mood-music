@@ -45,7 +45,9 @@ import { ArrowDown, Bot, CornerDownRight, ExternalLink, Headphones, MessageCircl
 import { useAppApi, useChatLauncher, useNavigate } from '@kirocrew/app-sdk'
 import { Btn, EmptyState, ErrorNotice, PageHeader, SegmentedControl } from '@kirocrew/app-sdk/ui'
 import { t } from './i18n'
-import { createMoodApi, grantCause, latestReply, replyMark, sameReply, type BotInfo, type GrantCause, type MoodState, type QueuedPick, type Verdict } from './api'
+import { createMoodApi, grantCause, latestReply, replyMark, sameReply, type BeforeLine, type BotInfo, type GrantCause, type MoodState, type QueuedPick, type ReadyMix as Mix, type Schedule, type Verdict } from './api'
+import ReadyMix, { type MixChange } from './ReadyMix'
+import SchedulePanel from './SchedulePanel'
 import Banner from './Banner'
 import BrowserControls from './BrowserControls'
 import BrowserView from './BrowserView'
@@ -73,6 +75,15 @@ import { loadView, saveView, type PageView, type SavedPending, type Tab } from '
 const errMessage = (e: unknown): string => (e instanceof Error ? e.message : typeof e === 'string' ? e : '')
 
 type Kind = 'say' | 'answer' | 'more' | 'follow'
+
+/** Poll cadence while a ready mix is being made (Make one now). */
+export const MIX_POLL_MS = 3000
+/** This browser's memory of the ready mix already played or changed, and of "No thanks" to the schedule line. */
+export const MIX_DONE_KEY = 'mood-music:mix-done'
+export const INVITE_KEY = 'mood-music:schedule-invite'
+
+const readLocal = (key: string): string => { try { return window.localStorage.getItem(key) ?? '' } catch { return '' } }
+const writeLocal = (key: string, value: string) => { try { window.localStorage.setItem(key, value) } catch { /* private mode */ } }
 
 /** Poll cadence while the buddy works. */
 export const POLL_MS = 1000
@@ -260,6 +271,14 @@ export default function MoodMusicPage() {
   botRef.current = botInfo
   const [makingBot, setMakingBot] = useState(false)
   const [botError, setBotError] = useState('')
+  // Ready mixes (design-mm T2): the schedule, the one ready mix, and whether the panel is open.
+  const [schedule, setSchedule] = useState<Schedule | null>(null)
+  const [mix, setMix] = useState<Mix | null>(null)
+  const [mixDone, setMixDone] = useState(() => readLocal(MIX_DONE_KEY))
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [inviteHidden, setInviteHidden] = useState(() => readLocal(INVITE_KEY) === 'no')
+  // The ready mix as the earlier conversation of a change chip's Bot turn.
+  const extraBeforeRef = useRef<BeforeLine[]>([])
   const [droppedAll, setDroppedAll] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
   const [dismissedRemember, setDismissedRemember] = useState('')
@@ -477,7 +496,9 @@ export default function MoodMusicPage() {
     if (viaBot && bot?.state === 'ready') {
       const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => undefined) : undefined
       // A Bot turn starts fresh: it gets the newest lines of the conversation the page shows.
-      const before = beforeLines(conversation(withBotTurns(read, bot.turns)))
+      const extra = extraBeforeRef.current
+      extraBeforeRef.current = []
+      const before = [...beforeLines(conversation(withBotTurns(read, bot.turns))), ...extra]
       const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0)
       if (id) {
         lastAskRef.current = message
@@ -1258,6 +1279,79 @@ export default function MoodMusicPage() {
       .finally(() => setMakingBot(false))
   }
 
+  // Ready mixes: read once the Bot is ready. Nothing on an older backend (null).
+  const botReady = botInfo?.state === 'ready'
+  useEffect(() => {
+    if (!botReady) return
+    let live = true
+    void moodApi.schedule().then(s => { if (live) setSchedule(s) })
+    void moodApi.readyMix().then(m => { if (live) setMix(m) })
+    return () => { live = false }
+  }, [botReady, moodApi])
+  // While a mix is being made, read the schedule again; once it is done, the mix.
+  const mixRunning = !!schedule?.now.running
+  useEffect(() => {
+    if (!mixRunning) return
+    const id = setInterval(() => {
+      void moodApi.schedule().then(s => {
+        if (!s) return
+        setSchedule(s)
+        if (!s.now.running) void moodApi.readyMix().then(setMix)
+      })
+    }, MIX_POLL_MS)
+    return () => clearInterval(id)
+  }, [mixRunning, moodApi])
+  const shownMix = botReady && mix && mix.id !== mixDone ? mix : null
+  // On screen is opened (plan-review-3 L3 counts days with no mix opened).
+  const shownMixId = tab === 'listen' && shownMix && !shownMix.seen ? shownMix.id : ''
+  useEffect(() => {
+    if (!shownMixId) return
+    void moodApi.mixSeen(shownMixId)
+    setMix(m => (m && m.id === shownMixId ? { ...m, seen: true } : m))
+  }, [shownMixId, moodApi])
+  const doneWithMix = (id: string) => { writeLocal(MIX_DONE_KEY, id); setMixDone(id) }
+
+  /** Play this mix: it becomes Up next, and its first song plays as a queued pick does. */
+  const playMix = () => {
+    const m = shownMix
+    if (!m || busy) return
+    void run(async () => {
+      void moodApi.mixSeen(m.id, true)
+      const { queue: next } = await moodApi.setQueue({ source: `ready-mix:${m.id}`, mood_tags: m.mood_tags, picks: m.songs })
+      doneWithMix(m.id)
+      setState(await moodApi.state())
+      setCurrentId(next[0]?.id ?? null)
+      if (next[0]) setAction({ kind: 'play', pickId: next[0].id })
+    })
+  }
+  const skipMix = () => {
+    const m = shownMix
+    if (!m) return
+    doneWithMix(m.id)
+    void moodApi.mixDismiss(m.id).catch(() => undefined)
+  }
+  /** A change chip: one more Bot turn, with the mix as the earlier conversation; its list lands in Up next. */
+  const changeMix = (change: MixChange) => {
+    const m = shownMix
+    if (!m || working) return
+    extraBeforeRef.current = [{ who: 'buddy', text: t('mix.before', { songs: m.songs.map(s => (s.artist ? `${s.title} - ${s.artist}` : s.title)).join('; ') }) }]
+    let sent = false
+    send('say', t(`mix.ask_${change}`), () => { sent = true })
+    if (!sent) { extraBeforeRef.current = []; return }
+    doneWithMix(m.id)
+  }
+  const saveSchedule = async (patch: Parameters<typeof moodApi.setSchedule>[0]) => {
+    setSchedule(await moodApi.setSchedule(patch))
+  }
+  const makeMixNow = async () => {
+    const r = await moodApi.runMix()
+    if (r.schedule) setSchedule(r.schedule)
+    else if (r.refused === 'running') setSchedule(s => (s ? { ...s, now: { ...s.now, running: true } } : s))
+    else if (r.refused === 'cap') setSchedule(s => (s ? { ...s, now: { ...s.now, left: 0 } } : s))
+    return r.refused
+  }
+  const hideInvite = () => { writeLocal(INVITE_KEY, 'no'); setInviteHidden(true) }
+
   const openFullChat = () => { if (slotRef.current) openChat({ slotKey: slotRef.current }) }
 
   const retry = () => {
@@ -1364,6 +1458,37 @@ export default function MoodMusicPage() {
       {botState === 'not_approved' && (
         <div className="mt-2"><Btn onClick={() => navigate(APPROVE_PATH)}>{t('bot.approve_button')}</Btn></div>
       )}
+      {botState === 'ready' && schedule && (
+        <>
+          {/* Paused by the backend: say why, wherever the panel is. */}
+          {schedule.paused && !schedule.on && !scheduleOpen && (
+            <p className="mt-1.5 text-xs text-[var(--text)]" data-testid="mood-schedule-paused-line">
+              {t(`schedule.paused_${schedule.paused}`)}{' '}
+              <button type="button" className="text-[var(--accent)] hover:underline" onClick={() => setScheduleOpen(true)}>{t('schedule.resume')}</button>
+            </p>
+          )}
+          {/* Offered once there was a played list, until "No thanks" (plan-review-3 L11). */}
+          {!schedule.on && !schedule.paused && !scheduleOpen && !inviteHidden && (state?.played?.length ?? 0) > 0 && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text)]" data-testid="mood-schedule-invite">
+              <span>{t('schedule.invite')}</span>
+              <button type="button" className="font-semibold text-[var(--accent)] hover:underline" onClick={() => setScheduleOpen(true)}>{t('schedule.invite_yes')}</button>
+              <button type="button" className="text-[var(--muted)] hover:underline" onClick={hideInvite}>{t('schedule.invite_no')}</button>
+            </p>
+          )}
+          <div className="mt-1.5">
+            <button
+              type="button"
+              aria-expanded={scheduleOpen}
+              onClick={() => setScheduleOpen(o => !o)}
+              className="text-xs font-semibold text-[var(--accent)] hover:underline"
+              data-testid="mood-schedule-toggle"
+            >
+              {scheduleOpen ? t('schedule.close') : t('schedule.open')}
+            </button>
+          </div>
+          {scheduleOpen && <SchedulePanel schedule={schedule} hasMix={!!shownMix} save={saveSchedule} makeNow={makeMixNow} />}
+        </>
+      )}
     </section>
   ) : null
 
@@ -1431,6 +1556,9 @@ export default function MoodMusicPage() {
           ) : tab === 'moments' ? <div className="mx-auto max-w-5xl"><MomentsTab moments={state?.moments ?? []} /></div> : (
             <div className="mm-listen" data-testid="mood-listen">
               <div className="mm-col flex min-w-0 flex-col gap-3" data-testid="mood-chat-column">
+                {shownMix && (
+                  <ReadyMix mix={shownMix} botName={botInfo?.name || t('bot.title')} busy={working} onPlay={playMix} onSkip={skipMix} onChange={changeMix} />
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-[var(--muted)]">{t('chat.explore')}</span>
                   <SegmentedControl<ExploreLevel>
