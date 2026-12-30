@@ -20,6 +20,10 @@ The rules, all in code (the page only shows them):
 - The schedule turns itself off (``paused``) after 3 days in a row on which mixes
   were made and none was opened (``"unopened"``, plan-review L3), or after 3 failed
   scheduled runs in a row (``"failed"``). With no Bot, it turns off with no reason.
+  A run cut by a shutdown is ``stopped``: it spent its turn (it counts toward the
+  cap) but is not a failure.
+- A time near midnight keeps its whole window on its own day (``23:59`` is still
+  due at ``00:03``, and counts on the day before).
 - One passive bell note per scheduled mix when ``bell`` is on (``mixes.push_note``).
 
 Routes (owner-only, in ``routes.py``), shapes in ``mm2-contract.md``:
@@ -67,6 +71,20 @@ MAX_RUNS = 60
 MAX_ZONE = 64
 
 _TIME_RE = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
+#: The reasons ``last`` may name (mm2-contract), from what a run recorded; anything else is null.
+_LAST_REASONS = {
+    "not_signed_in": "not_signed_in",
+    "timeout": "timeout",
+    "no_bot": "no_bot",
+    "not_approved": "no_bot",
+    "not_declared": "no_bot",
+    "not_enabled": "no_bot",
+    "no_picks": "no_picks",
+    "bad_reply": "bad_reply",
+    "empty": "bad_reply",
+    "TurnRefused": "busy",
+}
+_OUTCOMES = {"ok": "made", "failed": "failed", "stopped": "stopped"}
 
 _LOCKS: dict[str, threading.Lock] = {}
 _LOCKS_GUARD = threading.Lock()
@@ -205,7 +223,10 @@ class ScheduleStore:
                     run["outcome"], run["reason"] = outcome, reason
                     break
             if kind == "scheduled":
-                if outcome == "ok":
+                # A run stopped by a shutdown says nothing of the Bot: it is not a failure.
+                if outcome == "stopped":
+                    pass
+                elif outcome == "ok":
                     doc["fails"] = 0
                 elif outcome == "failed":
                     doc["fails"] += 1
@@ -246,17 +267,19 @@ def due_slot(doc: dict[str, Any], ts: float) -> tuple[str, datetime] | None:
         return None
     zone = zone_of(doc["zone"])
     local = _local(ts, zone)
-    if not day_matches(doc["days"], local.date()):
-        return None
     done = {r.get("slot") for r in doc["runs"] if r.get("kind") == "scheduled"}
-    for clock in doc["times"]:
-        hour, minute = (int(p) for p in clock.split(":"))
-        # shortcut: a time a DST change skips or repeats follows zoneinfo's fold=0 reading.
-        at = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
-        if at <= local < at + timedelta(seconds=DUE_WINDOW_S):
-            slot = f"{local.date().isoformat()} {clock}"
-            if slot not in done:
-                return slot, at
+    # Yesterday too: a 23:59 time keeps its whole window past midnight, on its own day.
+    for day in (local.date() - timedelta(days=1), local.date()):
+        if not day_matches(doc["days"], day):
+            continue
+        for clock in doc["times"]:
+            hour, minute = (int(p) for p in clock.split(":"))
+            # shortcut: a time a DST change skips or repeats follows zoneinfo's fold=0 reading.
+            at = datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone)
+            if at <= local < at + timedelta(seconds=DUE_WINDOW_S):
+                slot = f"{day.isoformat()} {clock}"
+                if slot not in done:
+                    return slot, at
     return None
 
 
@@ -264,15 +287,26 @@ def _day(ts: float, zone: Any) -> str:
     return _local(ts, zone).date().isoformat()
 
 
-def runs_today(doc: dict[str, Any], kind: str, ts: float) -> int:
-    """Runs of *kind* that asked the Bot today, in the schedule's zone."""
+def _run_day(run: dict[str, Any], zone: Any) -> str:
+    """The day a run counts on: a scheduled run its time's own day, else the day it started."""
+    slot = run.get("slot")
+    if run.get("kind") == "scheduled" and isinstance(slot, str) and len(slot) >= 10:
+        return slot[:10]
+    return _day(run["at"], zone) if isinstance(run.get("at"), (int, float)) else ""
+
+
+def runs_on(doc: dict[str, Any], kind: str, day: str) -> int:
+    """Runs of *kind* that asked the Bot on *day* (a stopped run still spent its turn)."""
     zone = zone_of(doc["zone"])
-    today = _day(ts, zone)
     return sum(
         1 for r in doc["runs"]
-        if r.get("kind") == kind and r.get("outcome") != "skipped"
-        and isinstance(r.get("at"), (int, float)) and _day(r["at"], zone) == today
+        if r.get("kind") == kind and r.get("outcome") != "skipped" and _run_day(r, zone) == day
     )
+
+
+def runs_today(doc: dict[str, Any], kind: str, ts: float) -> int:
+    """Runs of *kind* that asked the Bot today, in the schedule's zone."""
+    return runs_on(doc, kind, _day(ts, zone_of(doc["zone"])))
 
 
 def unopened_days(doc: dict[str, Any], all_mixes: list[dict[str, Any]], ts: float) -> int:
@@ -307,10 +341,18 @@ def unopened_days(doc: dict[str, Any], all_mixes: list[dict[str, Any]], ts: floa
 
 _RUNS: dict[str, asyncio.Task[Any]] = {}
 _TIMERS: dict[str, asyncio.Task[Any]] = {}
+#: One per app (data folder) and event loop, held from the ``running`` check through
+#: ``_start``: two presses, or a press and the timer, then start one run, not two.
+_START_LOCKS: dict[tuple[str, int], asyncio.Lock] = {}
 
 
 def _key(ctx: Any) -> str:
     return str(Path(ctx.data_dir))
+
+
+def _start_lock(ctx: Any) -> asyncio.Lock:
+    key = (_key(ctx), id(asyncio.get_running_loop()))
+    return _START_LOCKS.setdefault(key, asyncio.Lock())
 
 
 def running(ctx: Any) -> bool:
@@ -326,7 +368,8 @@ async def _run(ctx: Any, kind: str, slot: str, at: datetime) -> None:
         if mix is not None:
             outcome = "ok"
             doc = await asyncio.to_thread(store.read)
-            if kind == "scheduled" and doc["bell"]:
+            # Turned off while the run went on: the mix is kept, but no note.
+            if kind == "scheduled" and doc["on"] and doc["bell"]:
                 refused = await mixes.push_note(ctx, mix)
                 await asyncio.to_thread(
                     lambda: mixes.mix_store(ctx).update(mix["id"], notified=not refused, notify_error=refused)
@@ -334,21 +377,25 @@ async def _run(ctx: Any, kind: str, slot: str, at: datetime) -> None:
         elif reason == "no_bot":
             outcome = "skipped"
     except asyncio.CancelledError:
-        outcome, reason = "failed", "stopped"
+        outcome, reason = "stopped", "shutdown"
         raise
     except Exception as exc:  # noqa: BLE001 - a run that broke is a failed run, not a dead timer
         logger.exception("mood-music: a ready-mix run broke")
         reason = type(exc).__name__
     finally:
         await asyncio.to_thread(lambda: store.finish_run(slot, kind, outcome, reason))
-        if outcome != "ok":
+        if outcome not in ("ok", "stopped"):
             logger.warning("mood-music: a %s ready mix was not made (%s)", kind, reason)
 
 
-def _start(ctx: Any, kind: str, slot: str, at: datetime) -> asyncio.Task[Any]:
+def _start_record(ctx: Any, kind: str, slot: str) -> None:
     schedule_store(ctx).add_run(
         {"at": mixes.now(), "kind": kind, "slot": slot, "outcome": "running", "reason": ""}
     )
+
+
+def _launch(ctx: Any, kind: str, slot: str, at: datetime) -> asyncio.Task[Any]:
+    """Start the run and track it, with no await in between (the caller holds the start lock)."""
     task = asyncio.ensure_future(_run(ctx, kind, slot, at))
     _RUNS[_key(ctx)] = task
     return task
@@ -357,6 +404,11 @@ def _start(ctx: Any, kind: str, slot: str, at: datetime) -> asyncio.Task[Any]:
 async def tick(ctx: Any, ts: float | None = None) -> asyncio.Task[Any] | None:
     """One look at the clock: start the mix that is due, if every rule allows it."""
     ts = mixes.now() if ts is None else ts
+    async with _start_lock(ctx):
+        return await _tick(ctx, ts)
+
+
+async def _tick(ctx: Any, ts: float) -> asyncio.Task[Any] | None:
     store = schedule_store(ctx)
     doc = await asyncio.to_thread(store.read)
     due = due_slot(doc, ts)
@@ -365,7 +417,7 @@ async def tick(ctx: Any, ts: float | None = None) -> asyncio.Task[Any] | None:
     slot, at = due
     if running(ctx) or bot.busy():
         return None  # wait while the window lasts; past it the time is skipped
-    if runs_today(doc, "scheduled", ts) >= DAILY_CAP:
+    if runs_on(doc, "scheduled", slot[:10]) >= DAILY_CAP:
         skipped = {"at": ts, "kind": "scheduled", "slot": slot, "outcome": "skipped", "reason": "cap"}
         await asyncio.to_thread(store.add_run, skipped)
         return None
@@ -376,7 +428,8 @@ async def tick(ctx: Any, ts: float | None = None) -> asyncio.Task[Any] | None:
         await asyncio.to_thread(store.add_run, skipped)
         logger.info("mood-music: the ready mixes paused themselves: %d days unopened", PAUSE_UNOPENED_DAYS)
         return None
-    return _start(ctx, "scheduled", slot, at)
+    await asyncio.to_thread(_start_record, ctx, "scheduled", slot)
+    return _launch(ctx, "scheduled", slot, at)
 
 
 async def _timer(ctx: Any) -> None:
@@ -415,6 +468,31 @@ async def on_shutdown(ctx: Any) -> None:
 # ── routes ──
 
 
+def plain_reason(reason: Any) -> str | None:
+    """A run's reason as one of the contract's codes, or ``None`` (never an error's text)."""
+    return _LAST_REASONS.get(reason) if isinstance(reason, str) else None
+
+
+def last_run(doc: dict[str, Any]) -> dict[str, Any] | None:
+    """The newest run that asked the Bot and ended: made, failed or stopped (check-mm2 MED-1)."""
+    for run in reversed(doc["runs"]):
+        outcome = _OUTCOMES.get(run.get("outcome"))
+        if run.get("outcome") == "skipped" and run.get("reason") == "no_bot":
+            outcome = "failed"  # the switch went off for it: the page says why
+        if outcome is None or run.get("kind") not in ("now", "scheduled"):
+            continue
+        ts = run.get("at")
+        if not isinstance(ts, (int, float)) or isinstance(ts, bool):
+            continue
+        return {
+            "kind": run["kind"],
+            "outcome": outcome,
+            "reason": None if outcome == "made" else plain_reason(run.get("reason")),
+            "at": datetime.fromtimestamp(ts, timezone.utc).isoformat(),
+        }
+    return None
+
+
 async def view(ctx: Any) -> dict[str, Any]:
     """The ``Schedule`` the page reads (mm2-contract)."""
     doc = await asyncio.to_thread(schedule_store(ctx).read)
@@ -429,6 +507,7 @@ async def view(ctx: Any) -> dict[str, Any]:
         "paused": doc["paused"],
         "week": week,
         "now": {"running": running(ctx), "left": left},
+        "last": last_run(doc),
     }
 
 
@@ -476,13 +555,15 @@ async def handle_run_now(request: web.Request, ctx: Any) -> web.Response:
     status = await bot.status(ctx)
     if status.get("state") != "ready":
         return web.json_response({"error": "no Bot to ask", "code": "no_bot"}, status=409)
-    if running(ctx):
-        return web.json_response({"error": "a mix is being made", "code": "running"}, status=409)
-    doc = await asyncio.to_thread(schedule_store(ctx).read)
-    ts = mixes.now()
-    if runs_today(doc, "now", ts) >= NOW_CAP:
-        return web.json_response({"error": f"{NOW_CAP} a day at most", "code": "cap"}, status=429)
-    at = _local(ts, zone_of(doc["zone"]))
-    # A slot of its own per press, so finishing it never closes another run.
-    _start(ctx, "now", f"now {ts:.3f}", at)
+    async with _start_lock(ctx):
+        if running(ctx):
+            return web.json_response({"error": "a mix is being made", "code": "running"}, status=409)
+        doc = await asyncio.to_thread(schedule_store(ctx).read)
+        ts = mixes.now()
+        if runs_today(doc, "now", ts) >= NOW_CAP:
+            return web.json_response({"error": f"{NOW_CAP} a day at most", "code": "cap"}, status=429)
+        at = _local(ts, zone_of(doc["zone"]))
+        # A slot of its own per press, so finishing it never closes another run.
+        await asyncio.to_thread(_start_record, ctx, "now", f"now {ts:.3f}")
+        _launch(ctx, "now", f"now {ts:.3f}", at)
     return web.json_response(await view(ctx))

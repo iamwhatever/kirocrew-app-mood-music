@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -121,6 +122,7 @@ def test_the_schedule_is_off_by_default_in_the_contract_shape(ctx) -> None:
         "paused": "",
         "week": {"mixes": 0, "played": 0, "credits": None},
         "now": {"running": False, "left": 5},
+        "last": None,
     })
 
 
@@ -130,7 +132,7 @@ def test_put_changes_any_field_and_answers_the_whole_schedule(ctx) -> None:
     status, body = _call(ctx, "PUT", "/schedule", {"times": ["19:00", "08:00"], "days": "weekdays", "bell": False})
     assert status == 200
     assert (body["times"], body["days"], body["bell"], body["on"]) == (["08:00", "19:00"], "weekdays", False, True)
-    assert set(body) == {"on", "times", "days", "bell", "zone", "paused", "week", "now"}
+    assert set(body) == {"on", "times", "days", "bell", "zone", "paused", "week", "now", "last"}
 
 
 @pytest.mark.parametrize("bad", [
@@ -335,7 +337,7 @@ def test_three_failed_runs_in_a_row_pause_it(ctx) -> None:
     assert run_tick(ctx, at(4, 19)) is True
     body = _call(ctx, "GET", "/schedule")[1]
     assert (body["on"], body["paused"]) == (False, "failed")
-    assert [r["reason"] for r in schedule.schedule_store(ctx).read()["runs"]] == ["no_picks", "no_picks", "timeout"]
+    assert [r["reason"] for r in schedule.schedule_store(ctx).read()["runs"]] == ["bad_reply", "bad_reply", "timeout"]
 
 
 def test_a_good_run_resets_the_failure_count(ctx) -> None:
@@ -501,21 +503,233 @@ def test_startup_starts_one_timer_and_shutdown_stops_it_and_the_run(ctx, monkeyp
     assert schedule._key(ctx) not in schedule._TIMERS
 
 
-def test_shutdown_stops_a_mix_run_and_records_it_failed(ctx) -> None:
-    make_bot(ctx)
-    turn_on(ctx)
-    ctx.members.delay = 5
-
+def _stop_mid_run(ctx: Any, ts: float) -> None:
     async def go() -> None:
-        task = await schedule.tick(ctx, at(4, 19))
+        task = await schedule.tick(ctx, ts)
         assert task is not None
         await asyncio.sleep(0.05)
         await schedule.on_shutdown(ctx)
 
     asyncio.run(go())
-    run = schedule.schedule_store(ctx).read()["runs"][-1]
-    assert (run["outcome"], run["reason"]) == ("failed", "stopped")
-    assert all_mixes(ctx) == []
+
+
+def test_shutdown_stops_a_mix_run_and_records_it_stopped(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    ctx.members.delay = 5
+    _stop_mid_run(ctx, at(4, 19))
+    doc = schedule.schedule_store(ctx).read()
+    assert (doc["runs"][-1]["outcome"], doc["runs"][-1]["reason"]) == ("stopped", "shutdown")
+    assert doc["fails"] == 0 and all_mixes(ctx) == []
+
+
+def test_three_shutdowns_mid_run_never_pause_the_schedule(ctx) -> None:
+    """check-mm1 LOW-2: a gateway restart says nothing of the Bot."""
+    make_bot(ctx)
+    turn_on(ctx, times=["08:00", "12:30", "19:00"])
+    ctx.members.delay = 5
+    for hour, minute in ((8, 0), (12, 30), (19, 0)):
+        _stop_mid_run(ctx, at(4, hour, minute))
+    body = _call(ctx, "GET", "/schedule")[1]
+    assert (body["on"], body["paused"]) == (True, "")
+    assert schedule.schedule_store(ctx).read()["fails"] == 0
+    # A stopped run still spent its turn: it counts toward the cap of 3.
+    turn_on(ctx, times=["21:00"])
+    ctx.members.delay = 0
+    assert run_tick(ctx, at(4, 21)) is False
+
+
+# ── races (check-mm1 MED-1) ──
+
+
+@pytest.fixture
+def slow_reads(monkeypatch: Any) -> None:
+    """Every schedule read takes 50 ms, so a check-then-start without the lock always interleaves."""
+    real = schedule.ScheduleStore.read
+
+    def slow(self: Any) -> dict[str, Any]:
+        time.sleep(0.05)
+        return real(self)
+
+    monkeypatch.setattr(schedule.ScheduleStore, "read", slow)
+
+
+class PressRequest:
+    """``POST /mixes/run`` as the route sees it (it reads no body)."""
+
+    app: dict[str, Any] = {"state": None}
+
+
+async def _press(ctx: Any) -> int:
+    return (await schedule.handle_run_now(PressRequest(), ctx)).status  # type: ignore[arg-type]
+
+
+async def _until_idle(ctx: Any) -> None:
+    for _ in range(500):
+        if not schedule.running(ctx):
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("the run never ended")
+
+
+def test_two_presses_at_once_start_one_run(ctx, slow_reads: None) -> None:
+    make_bot(ctx)
+    ctx.members.delay = 0.2
+
+    async def go() -> list[int]:
+        statuses = await asyncio.gather(_press(ctx), _press(ctx))
+        await _until_idle(ctx)
+        return sorted(statuses)
+
+    assert asyncio.run(go()) == [200, 409]
+    assert len(ctx.members.runs) == 1
+
+
+def test_two_presses_at_once_cannot_beat_the_cap(ctx, slow_reads: None) -> None:
+    make_bot(ctx)
+
+    async def go() -> tuple[list[int], int]:
+        for _ in range(4):
+            assert await _press(ctx) == 200
+            await _until_idle(ctx)
+        ctx.members.delay = 0.2
+        both = await asyncio.gather(_press(ctx), _press(ctx))
+        await _until_idle(ctx)
+        return sorted(both), await _press(ctx)
+
+    assert asyncio.run(go()) == ([200, 409], 429)
+    assert len(ctx.members.runs) == 5
+    assert schedule.runs_today(schedule.schedule_store(ctx).read(), "now", mixes.now()) == 5
+
+
+def test_a_tick_racing_a_press_starts_one_run(ctx, clock: Clock, slow_reads: None) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    clock.ts = at(4, 19)
+    ctx.members.delay = 0.2
+
+    async def go() -> tuple[bool, int, bool]:
+        task, status = await asyncio.gather(schedule.tick(ctx, at(4, 19)), _press(ctx))
+        tracked = schedule.running(ctx)  # the one run going is the one tracked
+        await _until_idle(ctx)
+        return task is not None, status, tracked
+
+    started, status, tracked = asyncio.run(go())
+    assert len(ctx.members.runs) == 1 and tracked
+    assert started != (status == 200)  # exactly one of the two started
+
+
+# ── the last run (check-mm2 MED-1) ──
+
+
+def test_last_names_the_newest_run_in_the_contract_shape(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    assert run_tick(ctx, at(4, 19)) is True
+    assert _call(ctx, "GET", "/schedule")[1]["last"] == {
+        "kind": "scheduled", "outcome": "made", "reason": None, "at": "2027-01-05T03:00:00+00:00",
+    }
+
+
+class AcpError(Exception):
+    pass
+
+
+class TurnRefused(Exception):
+    pass
+
+
+@pytest.mark.parametrize(("error", "reply", "reason"), [
+    (AcpError("KAS runs on Kiro Crew's own engine. Not signed in to Kiro. Sign in from Settings."), None,
+     "not_signed_in"),
+    (asyncio.TimeoutError(), None, "timeout"),
+    (TurnRefused("Crew is too busy"), None, "busy"),
+    (None, "Nothing good today.", "bad_reply"),
+    (None, 'Hmm.\n```mood-music\n{"question": "What kind?"}\n```', "no_picks"),
+    (RuntimeError("Traceback (most recent call last): /home/x/secret.py line 3"), None, None),
+])
+def test_last_gives_a_failed_run_one_plain_code(ctx, error: Any, reply: Any, reason: Any) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    ctx.members.run_error = error
+    if reply is not None:
+        ctx.members.reply = Reply(reply)
+    assert run_tick(ctx, at(4, 19)) is True
+    last = _call(ctx, "GET", "/schedule")[1]["last"]
+    assert (last["kind"], last["outcome"], last["reason"]) == ("scheduled", "failed", reason)
+    assert reason in (None, "not_signed_in", "timeout", "no_bot", "no_picks", "bad_reply", "busy")
+
+
+def test_last_says_no_bot_when_the_switch_went_off_for_it(ctx) -> None:
+    turn_on(ctx)
+    assert run_tick(ctx, at(4, 19)) is True
+    last = _call(ctx, "GET", "/schedule")[1]["last"]
+    assert (last["outcome"], last["reason"]) == ("failed", "no_bot")
+
+
+def test_last_for_a_stopped_run_and_never_raw_text(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    ctx.members.delay = 5
+    _stop_mid_run(ctx, at(4, 19))
+    last = _call(ctx, "GET", "/schedule")[1]["last"]
+    assert (last["outcome"], last["reason"]) == ("stopped", None)
+    for raw in ("SandboxUnavailableError", "AcpError", "error", "shutdown", "cap", 7, None):
+        assert schedule.plain_reason(raw) is None
+
+
+def test_last_skips_runs_still_going_and_cap_skips(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx, times=["08:00", "12:30", "19:00"])
+    for hour, minute in ((8, 0), (12, 30), (19, 0)):
+        run_tick(ctx, at(4, hour, minute))
+    turn_on(ctx, times=["21:00"])
+    run_tick(ctx, at(4, 21))  # skipped: cap
+    store = schedule.schedule_store(ctx)
+    store.add_run({"at": at(4, 22), "kind": "now", "slot": "now x", "outcome": "running", "reason": ""})
+    last = _call(ctx, "GET", "/schedule")[1]["last"]
+    assert (last["kind"], last["outcome"], last["at"]) == ("scheduled", "made", "2027-01-05T03:00:00+00:00")
+
+
+# ── midnight (check-mm1 LOW-1) ──
+
+
+def test_a_time_just_before_midnight_keeps_its_whole_window(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx, times=["23:59"])
+    assert run_tick(ctx, at(5, 0, 3, 59)) is True
+    assert schedule.schedule_store(ctx).read()["runs"][-1]["slot"] == "2027-01-04 23:59"
+    assert run_tick(ctx, at(5, 0, 3, 59)) is False  # once
+    assert run_tick(ctx, at(5, 0, 4)) is False  # the window is 5 minutes
+
+
+def test_a_late_time_counts_on_its_own_day_and_days(ctx) -> None:
+    make_bot(ctx)
+    turn_on(ctx, times=["23:58"], days="weekdays")
+    # Friday 23:58, looked at on Saturday 00:01: it is Friday's time.
+    assert run_tick(ctx, at(9, 0, 1)) is True
+    assert schedule.schedule_store(ctx).read()["runs"][-1]["slot"] == "2027-01-08 23:58"
+    # Saturday 23:58, looked at on Sunday 00:01: weekends are off.
+    assert run_tick(ctx, at(10, 0, 1)) is False
+
+
+# ── switch off mid-run (check-mm1 INFO-1) ──
+
+
+def test_no_bell_note_when_the_switch_went_off_during_the_run(ctx, pushes: list[str]) -> None:
+    make_bot(ctx)
+    turn_on(ctx)
+    ctx.members.delay = 0.1
+
+    async def go() -> None:
+        task = await schedule.tick(ctx, at(4, 19))
+        assert task is not None
+        await asyncio.sleep(0.02)
+        await asyncio.to_thread(lambda: schedule.schedule_store(ctx).change(on=False))
+        await task
+
+    asyncio.run(go())
+    assert pushes == [] and len(all_mixes(ctx)) == 1
 
 
 def test_a_damaged_schedule_file_reads_as_off(ctx) -> None:

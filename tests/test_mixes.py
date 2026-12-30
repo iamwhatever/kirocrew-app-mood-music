@@ -171,6 +171,15 @@ def test_week_credits_are_null_when_the_host_reported_none(ctx, clock: Clock) ->
     assert _call(ctx, "GET", "/schedule")[1]["week"] == {"mixes": 1, "played": 0, "credits": None}
 
 
+def test_a_played_mix_is_no_longer_ready_on_any_browser(ctx) -> None:
+    """check-mm2 LOW-3: Play is done with the mix, as Skip is."""
+    mix = add_mix(ctx, at(4, 18))
+    _call(ctx, "POST", f"/mixes/{mix['id']}/seen")
+    assert _call(ctx, "GET", "/mixes/ready")[1]["mix"]["id"] == mix["id"]  # opened is still ready
+    _call(ctx, "POST", f"/mixes/{mix['id']}/seen", {"played": True})
+    assert _call(ctx, "GET", "/mixes/ready") == (200, {"mix": None})
+
+
 @pytest.mark.parametrize("body", [{"played": False}, {"played": "yes"}, {"other": 1}, [1]])
 def test_seen_refuses_a_bad_body(ctx, body: Any) -> None:
     mix = add_mix(ctx, at(4, 18))
