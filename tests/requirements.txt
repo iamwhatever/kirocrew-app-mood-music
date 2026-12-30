@@ -4,3 +4,6 @@
 # needs only the stdlib and aiohttp, which the gateway already provides.
 aiohttp==3.14.3
 pytest==9.0.3
+# The schedule's zones (backend/schedule.py). Kiro Crew ships it with the gateway
+# (setup.cfg, tzdata>=2026.2); Windows has no system zone database without it.
+tzdata==2026.6

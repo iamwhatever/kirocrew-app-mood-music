@@ -343,30 +343,64 @@ def _record_usage(ctx: Any, reply: Any, turn_id: str, elapsed_ms: int) -> None:
     )
 
 
-async def _run(ctx: Any, turn: _Turn, turn_id: str, member_id: str, message: str,
-               prompt: str, after: int) -> None:
+def busy() -> bool:
+    """Whether a page pick turn of the Bot is running now (a ready mix then waits)."""
+    return any(t.status == "running" for t in _TURNS.values())
+
+
+def credits_of(reply: Any) -> float | None:
+    """The turn's credits, or ``None`` when the host reported no usage (below level 104)."""
+    usage = getattr(reply, "usage", None)
+    if usage is None:
+        return None
+    value = usage.get("credits") if isinstance(usage, dict) else getattr(usage, "credits", None)
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+async def run_turn(ctx: Any, member_id: str, prompt: str, turn_id: str) -> tuple[Any, str]:
+    """One turn of the Bot, for every backend caller: ``(reply, "")`` or ``(None, reason)``.
+
+    The reply is the host's (a ``str`` that may carry ``usage``), cut to
+    :data:`MAX_REPLY`-free text by the caller. Its cost is in the pick measure.
+    A cancellation is raised; every other way it cannot answer is a reason.
+    """
     started = time.monotonic()
     try:
         reply = await asyncio.wait_for(
             _members(ctx).run(member_id, prompt, timeout_secs=RUN_TIMEOUT_S), RUN_TIMEOUT_S + 15
         )
+    except asyncio.TimeoutError:
+        return None, "timeout"
+    except PermissionError as exc:  # AppMemberRefused, AgentTurnRefused
+        return None, _refusal_code(exc)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - TurnRefused or an engine error
+        return None, type(exc).__name__
+    if not str(reply or "").strip():
+        return None, "empty"
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    try:
+        await asyncio.to_thread(_record_usage, ctx, reply, turn_id, elapsed_ms)
+    except Exception as exc:  # noqa: BLE001 - the reply still counts
+        logger.warning("mood-music: the Bot turn's cost could not be kept: %s", exc)
+    return reply, ""
+
+
+async def _run(ctx: Any, turn: _Turn, turn_id: str, member_id: str, message: str,
+               prompt: str, after: int) -> None:
+    try:
+        reply, reason = await run_turn(ctx, member_id, prompt, turn_id)
     except asyncio.CancelledError:
         turn.status, turn.reason = "cancelled", "stopped"
+        turn.ended = time.time()
         raise
-    except asyncio.TimeoutError:
-        turn.status, turn.reason = "failed", "timeout"
-    except PermissionError as exc:  # AppMemberRefused, AgentTurnRefused
-        turn.status, turn.reason = "failed", _refusal_code(exc)
-    except Exception as exc:  # noqa: BLE001 - TurnRefused or an engine error: the chat answers
-        turn.status, turn.reason = "failed", type(exc).__name__
-    else:
-        text = str(reply or "").strip()
-        if not text:
-            turn.status, turn.reason = "failed", "empty"
+    try:
+        if reply is None:
+            turn.status, turn.reason = "failed", reason
         else:
-            elapsed_ms = int((time.monotonic() - started) * 1000)
+            text = str(reply).strip()
             try:
-                await asyncio.to_thread(_record_usage, ctx, reply, turn_id, elapsed_ms)
                 # The page's record shows the person's words (the request's first two lines).
                 request = "\n".join(message.split("\n", 2)[:2])
                 await asyncio.to_thread(bot_store(ctx).add_turn, {
