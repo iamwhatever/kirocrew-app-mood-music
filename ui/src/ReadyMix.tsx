@@ -36,11 +36,13 @@ export function readySince(madeAt: number, now = Date.now()): string {
   }
 }
 
-export default function ReadyMix({ mix, botName, busy, onPlay, onSkip, onChange }: {
+export default function ReadyMix({ mix, botName, busy, changing = false, onPlay, onSkip, onChange }: {
   mix: Mix
   botName: string
   /** A turn is out: the chips wait, Play and Skip still work. */
   busy: boolean
+  /** A change chip's turn on this mix is out. */
+  changing?: boolean
   onPlay: () => void
   onSkip: () => void
   onChange: (change: MixChange) => void
@@ -119,6 +121,7 @@ export default function ReadyMix({ mix, botName, busy, onPlay, onSkip, onChange 
           </button>
         ))}
       </div>
+      {changing && <p role="status" className="mt-2 text-xs text-[var(--muted)]" data-testid="mood-mix-changing">{t('mix.changing')}</p>}
     </section>
   )
 }

@@ -366,7 +366,7 @@
     "changing": "Mischung wird geändert…"
   },
   "schedule": {
-    "open": "Zeitplan",
+    "open": "Zeitplan für fertige Mischungen",
     "close": "Zeitplan ausblenden",
     "switch": "Fertige Mischungen",
     "off_body": "Dein DJ Bot stellt zu deinen Zeiten eine kurze Liste bereit. Er spielt nie von selbst.",
@@ -395,11 +395,24 @@
     "no_mix": "Gerade ist keine Mischung fertig.",
     "refused_no_bot": "Mach zuerst einen DJ Bot.",
     "failed": "Der Zeitplan ließ sich nicht ändern. Versuch es noch einmal.",
-    "paused_unopened": "Ich habe die Mischungen pausiert: 3 Tage lang wurde keine geöffnet. Wieder einschalten?",
-    "paused_failed": "Ich habe die Mischungen pausiert: die letzten 3 Versuche schlugen fehl. Wieder einschalten?",
+    "paused_unopened": "Ich habe den Zeitplan pausiert: 3 Tage lang wurde keine Mischung geöffnet.",
+    "paused_failed": "Ich habe den Zeitplan pausiert: die letzten 3 Versuche haben nicht geklappt.",
     "resume": "Wieder einschalten",
     "invite": "Jeden Abend eine fertige Mischung?",
     "invite_yes": "Zeitplan einschalten",
-    "invite_no": "Nein danke"
+    "invite_no": "Nein danke",
+    "state_on": "An",
+    "state_off": "Aus",
+    "last_failed_now": "Deine Mischung wurde nicht gemacht.",
+    "last_failed_scheduled": "Deine geplante Mischung wurde nicht gemacht.",
+    "last_stopped": "Die letzte Mischung wurde gestoppt, bevor sie fertig war.",
+    "why_not_signed_in": "Kiro Crew ist nicht angemeldet. Melde dich an und drück dann „Jetzt eine machen“.",
+    "why_timeout": "Der Bot hat zu lange gebraucht. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+    "why_no_bot": "Der DJ Bot ist weg oder nicht freigegeben. Sieh dir die Bot-Karte an.",
+    "why_no_picks": "Keiner seiner Songs ließ sich abspielen. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+    "why_bad_reply": "Seine Antwort ließ sich nicht lesen. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+    "why_busy": "Dein Buddy war mit einer anderen Anfrage beschäftigt. Versuch es in einer Minute noch einmal.",
+    "why_other": "Prüf, ob Kiro Crew angemeldet ist, und drück dann „Jetzt eine machen“.",
+    "one_time_hint": "Behalte mindestens eine Zeit. Wähl erst eine andere, dann kannst du diese entfernen."
   }
 }

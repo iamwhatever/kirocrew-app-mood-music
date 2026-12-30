@@ -366,7 +366,7 @@
     "changing": "Changement du mix…"
   },
   "schedule": {
-    "open": "Horaire",
+    "open": "Horaire des mix prêts",
     "close": "Masquer l'horaire",
     "switch": "Mix prêts",
     "off_body": "Ton DJ Bot prépare une courte liste aux heures que tu choisis. Il ne joue jamais tout seul.",
@@ -395,11 +395,24 @@
     "no_mix": "Aucun mix prêt pour l'instant.",
     "refused_no_bot": "Crée d'abord un DJ Bot.",
     "failed": "Impossible de changer l'horaire. Réessaie.",
-    "paused_unopened": "J'ai mis les mix en pause : aucun n'a été ouvert 3 jours de suite. Les remettre ?",
-    "paused_failed": "J'ai mis les mix en pause : les 3 derniers essais ont échoué. Les remettre ?",
+    "paused_unopened": "J'ai mis l'horaire en pause : aucun mix n'a été ouvert 3 jours de suite.",
+    "paused_failed": "J'ai mis l'horaire en pause : les 3 derniers essais n'ont pas marché.",
     "resume": "Les remettre",
     "invite": "Envie d'un mix prêt chaque soir ?",
     "invite_yes": "Activer un horaire",
-    "invite_no": "Non merci"
+    "invite_no": "Non merci",
+    "state_on": "Activé",
+    "state_off": "Désactivé",
+    "last_failed_now": "Ton mix n'a pas été fait.",
+    "last_failed_scheduled": "Ton mix prévu n'a pas été fait.",
+    "last_stopped": "Le dernier mix a été arrêté avant d'être prêt.",
+    "why_not_signed_in": "Kiro Crew n'est pas connecté. Connecte-toi, puis appuie sur En faire un maintenant.",
+    "why_timeout": "Le Bot a mis trop de temps. Appuie sur En faire un maintenant pour réessayer.",
+    "why_no_bot": "Le DJ Bot n'existe plus ou n'est pas approuvé. Regarde la carte du Bot.",
+    "why_no_picks": "Aucune de ses chansons ne pouvait être lue. Appuie sur En faire un maintenant pour réessayer.",
+    "why_bad_reply": "Sa réponse n'a pas pu être lue. Appuie sur En faire un maintenant pour réessayer.",
+    "why_busy": "Ton compagnon était occupé par une autre demande. Réessaie dans une minute.",
+    "why_other": "Vérifie que Kiro Crew est connecté, puis appuie sur En faire un maintenant.",
+    "one_time_hint": "Garde au moins une heure. Choisis-en une autre pour retirer celle-ci."
   }
 }

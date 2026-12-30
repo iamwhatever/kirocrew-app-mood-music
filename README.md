@@ -265,7 +265,8 @@ on this page; it is not listed in Kiro Crew's sessions.
    first song. **Skip this one** puts it away. **Calmer**, **More upbeat**, **New
    artists** or **Songs I know** ask the Bot for a changed list, which lands in
    **Up next**. The Bot never plays sound by itself and never opens the browser.
-   To choose when, open **Schedule** in the Bot card and turn on **Ready mixes**. It
+   To choose when, press **Ready mix schedule** in the Bot card (it says **On** or
+   **Off** beside it) and turn on **Ready mixes**. It
    is off until you turn it on. Pick up to 3 **Times**, the **Days** (every day,
    weekdays or weekends) and whether a **Bell note** tells you a mix is ready. The
    times are in your browser's time zone when you turn it on; the panel says which.
@@ -273,7 +274,10 @@ on this page; it is not listed in Kiro Crew's sessions.
    being made. Under it, one line says what this week cost: "This week: 5 mixes, 2
    played, about 2 credits" (the credits only when Kiro Crew reports them). If no
    mix was opened 3 days in a row, or 3 tries in a row failed, the schedule turns
-   itself off and says why, with **Turn it back on**.
+   itself off and says why, with **Turn it back on**. When a mix could not be made
+   (for example, Kiro Crew is not signed in), the panel and the Bot card say so and
+   what to do. A ready mix made while the page is open shows within a minute, or at
+   once when you come back to the tab.
 12. The background follows the mood. A chip sets its scene at once. The buddy
    picks a new scene only when your mood clearly shifts, and the scene drifts
    toward its brighter colour as the songs move from stay to lift. To stop the

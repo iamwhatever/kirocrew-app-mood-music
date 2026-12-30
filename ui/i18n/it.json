@@ -366,7 +366,7 @@
     "changing": "Sto cambiando il mix…"
   },
   "schedule": {
-    "open": "Orario",
+    "open": "Orario dei mix pronti",
     "close": "Nascondi orario",
     "switch": "Mix pronti",
     "off_body": "Il tuo DJ Bot prepara una breve lista agli orari che scegli. Non suona mai da solo.",
@@ -395,11 +395,24 @@
     "no_mix": "Nessun mix pronto ora.",
     "refused_no_bot": "Crea prima un DJ Bot.",
     "failed": "Non sono riuscito a cambiare l'orario. Riprova.",
-    "paused_unopened": "Ho messo in pausa i mix: nessuno è stato aperto per 3 giorni di fila. Li riattivo?",
-    "paused_failed": "Ho messo in pausa i mix: gli ultimi 3 tentativi sono falliti. Li riattivo?",
+    "paused_unopened": "Ho messo in pausa l'orario: nessun mix è stato aperto per 3 giorni di fila.",
+    "paused_failed": "Ho messo in pausa l'orario: gli ultimi 3 tentativi non sono riusciti.",
     "resume": "Riattiva",
     "invite": "Vuoi un mix pronto ogni sera?",
     "invite_yes": "Attiva un orario",
-    "invite_no": "No, grazie"
+    "invite_no": "No, grazie",
+    "state_on": "Attivo",
+    "state_off": "Spento",
+    "last_failed_now": "Il tuo mix non è stato fatto.",
+    "last_failed_scheduled": "Il tuo mix programmato non è stato fatto.",
+    "last_stopped": "L'ultimo mix è stato fermato prima che fosse pronto.",
+    "why_not_signed_in": "Kiro Crew non ha fatto l'accesso. Accedi, poi premi Fanne uno adesso.",
+    "why_timeout": "Il Bot ci ha messo troppo. Premi Fanne uno adesso per riprovare.",
+    "why_no_bot": "Il DJ Bot non c'è più o non è approvato. Guarda la scheda del Bot.",
+    "why_no_picks": "Nessuna delle sue canzoni si poteva riprodurre. Premi Fanne uno adesso per riprovare.",
+    "why_bad_reply": "Non sono riuscito a leggere la sua risposta. Premi Fanne uno adesso per riprovare.",
+    "why_busy": "Il tuo compagno era occupato con un'altra richiesta. Riprova tra un minuto.",
+    "why_other": "Controlla che Kiro Crew abbia fatto l'accesso, poi premi Fanne uno adesso.",
+    "one_time_hint": "Tieni almeno un orario. Scegline un altro per togliere questo."
   }
 }

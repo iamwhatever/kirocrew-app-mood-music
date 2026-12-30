@@ -22,7 +22,7 @@ vi.mock('../src/api', async orig => {
   return { ...real, createMoodApi: () => mock.api }
 })
 
-import MoodMusicPage, { MIX_DONE_KEY } from '../src/MoodMusicPage'
+import MoodMusicPage, { MIX_DONE_KEY, MIX_REFRESH_MS, POLL_MS } from '../src/MoodMusicPage'
 import { resetStubMedia, stubMedia } from './stubs/app-sdk'
 
 const api = mock.api
@@ -38,10 +38,11 @@ const BASE: MoodState = {
   moments: [], queue: [], feedback: [], last_source: '', memory: [],
   settings: { explore: 'balanced', record_open: false, continuous: true, view_open: true },
 }
+const MIX_BEFORE = { who: 'buddy', text: t('mix.before', { songs: MIX.songs.map(s => `${s.title} - ${s.artist}`).join('; ') }) }
 const READY: BotInfo = { state: 'ready', member_id: 'm1', name: 'Mood Music Bot', turns: [] }
 const SCHEDULE = {
   on: false, times: ['19:00'], days: 'every', bell: true, zone: 'UTC', paused: '',
-  week: { mixes: 0, played: 0, credits: null }, now: { running: false, left: 5 },
+  week: { mixes: 0, played: 0, credits: null }, now: { running: false, left: 5 }, last: null,
 }
 
 async function flush(ms = 0) {
@@ -73,6 +74,8 @@ beforeEach(() => {
   api.setQueue.mockResolvedValue({ queue: [{ ...song(1), id: '1'.repeat(32), feedback: '' }] })
   api.setSettings.mockResolvedValue({})
   api.markUsed.mockResolvedValue({ marked: 0 })
+  api.addMoment.mockResolvedValue({ id: 'm'.repeat(32), mood: 'x', note: '', tags: [], songs: [], at: 1 })
+  api.state.mockResolvedValue(BASE)
 })
 
 afterEach(() => {
@@ -173,9 +176,91 @@ describe('the ready mix on the page', () => {
     await flush()
     const [message, before] = api.botAsk.mock.calls[0] as [string, { who: string; text: string }[]]
     expect(message).toContain(t('mix.ask_calmer'))
-    expect(before.at(-1)).toEqual({ who: 'buddy', text: t('mix.before', { songs: MIX.songs.map(s => `${s.title} - ${s.artist}`).join('; ') }) })
-    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    expect(before.at(-1)).toEqual(MIX_BEFORE)
+    // The card stays while the turn is out (check-mm2 MED-2).
+    expect(screen.getByTestId('mood-mix-changing')).toHaveTextContent(t('mix.changing'))
     expect(screen.getByTestId('mood-status')).toHaveTextContent(t('bot.picking'))
+    expect(window.localStorage.getItem(MIX_DONE_KEY)).toBeNull()
+  })
+
+  it('puts the mix away only once the changed list lands', async () => {
+    api.botAsk.mockResolvedValue(TURN)
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'running' })
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.calmer') }))
+    await flush()
+    const reply = 'Calmer.\n```mood-music\n' + JSON.stringify({ mood_tags: ['calm'], picks: [{ title: 'Quiet', artist: 'A', source: 'youtube' }] }) + '\n```'
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'done', reply })
+    await flush(POLL_MS)
+    await flush()
+    expect(api.setQueue).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    expect(window.localStorage.getItem(MIX_DONE_KEY)).toBe(MIX_ID)
+  })
+
+  it('keeps the mix when the change turn fails, and "Ask again" sends it along again', async () => {
+    api.botAsk.mockResolvedValue(TURN)
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'failed', reason: 'timeout' })
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.calmer') }))
+    await flush()
+    // The chat, which the failed Bot turn falls back to, fails too (not signed in).
+    api.getSlot.mockResolvedValue({ running: false, messages: [{ role: 'user', content: 'x' }, { role: 'error', content: 'Not signed in to Kiro' }] })
+    await flush(POLL_MS)
+    await flush()
+    await flush(POLL_MS)
+    await flush()
+    // The chat fallback gets the mix in its message, since it takes no `before`.
+    expect(api.ask).toHaveBeenCalledTimes(1)
+    expect(api.ask.mock.calls[0][0]).toContain(MIX_BEFORE.text)
+    expect(screen.getByTestId('mood-ready-mix')).toBeInTheDocument()
+    expect(screen.queryByTestId('mood-mix-changing')).toBeNull()
+    expect(window.localStorage.getItem(MIX_DONE_KEY)).toBeNull()
+
+    api.botAsk.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: t('page.retry') }))
+    await flush()
+    expect(api.botAsk).toHaveBeenCalledTimes(1)
+    const [, before] = api.botAsk.mock.calls[0] as [string, { who: string; text: string }[]]
+    expect(before.at(-1)).toEqual(MIX_BEFORE)
+  })
+
+  it('reads the week line again after Play (check-mm2 LOW-1)', async () => {
+    await open()
+    const reads = api.schedule.mock.calls.length
+    api.schedule.mockResolvedValue({ ...SCHEDULE, week: { mixes: 1, played: 1, credits: null } })
+    fireEvent.click(screen.getByTestId('mood-mix-play'))
+    await flush()
+    await flush()
+    expect(api.schedule.mock.calls.length).toBe(reads + 1)
+    fireEvent.click(screen.getByTestId('mood-schedule-toggle'))
+    expect(screen.getByTestId('mood-schedule-week')).toHaveTextContent('This week: 1 mix, 1 played')
+  })
+
+  it('shows a mix made while the page is open, on a timer and on coming back (check-mm2 LOW-2)', async () => {
+    api.readyMix.mockResolvedValue(null)
+    await open()
+    expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
+    api.readyMix.mockResolvedValue(MIX)
+    await flush(MIX_REFRESH_MS)
+    expect(screen.getByTestId('mood-ready-mix')).toBeInTheDocument()
+
+    cleanup()
+    api.readyMix.mockResolvedValue(null)
+    await open()
+    api.readyMix.mockResolvedValue(MIX)
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+    await flush()
+    expect(screen.getByTestId('mood-ready-mix')).toBeInTheDocument()
+  })
+
+  it('does not read again while the page is hidden', async () => {
+    await open()
+    const reads = api.readyMix.mock.calls.length
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await flush(MIX_REFRESH_MS)
+    expect(api.readyMix.mock.calls.length).toBe(reads)
+    seen.mockRestore()
   })
 
   it('a newer mix shows again after one was skipped', async () => {

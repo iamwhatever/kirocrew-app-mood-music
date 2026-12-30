@@ -366,7 +366,7 @@
     "changing": "Mudando sua mixagem…"
   },
   "schedule": {
-    "open": "Horário",
+    "open": "Horário das mixagens prontas",
     "close": "Ocultar horário",
     "switch": "Mixagens prontas",
     "off_body": "Seu DJ Bot prepara uma lista curta nos horários que você escolher. Ele nunca toca sozinho.",
@@ -395,11 +395,24 @@
     "no_mix": "Nenhuma mixagem pronta agora.",
     "refused_no_bot": "Crie um DJ Bot primeiro.",
     "failed": "Não deu para mudar o horário. Tente de novo.",
-    "paused_unopened": "Pausei as mixagens: ninguém abriu uma por 3 dias seguidos. Ligar de novo?",
-    "paused_failed": "Pausei as mixagens: as últimas 3 tentativas falharam. Ligar de novo?",
+    "paused_unopened": "Pausei o horário: ninguém abriu uma mixagem por 3 dias seguidos.",
+    "paused_failed": "Pausei o horário: as últimas 3 tentativas não deram certo.",
     "resume": "Ligar de novo",
     "invite": "Quer uma mixagem pronta toda noite?",
     "invite_yes": "Ligar um horário",
-    "invite_no": "Não, obrigado"
+    "invite_no": "Não, obrigado",
+    "state_on": "Ligado",
+    "state_off": "Desligado",
+    "last_failed_now": "Sua mixagem não foi feita.",
+    "last_failed_scheduled": "Sua mixagem programada não foi feita.",
+    "last_stopped": "A última mixagem foi parada antes de ficar pronta.",
+    "why_not_signed_in": "O Kiro Crew não está conectado. Entre e depois toque em Fazer uma agora.",
+    "why_timeout": "O Bot demorou demais. Toque em Fazer uma agora para tentar de novo.",
+    "why_no_bot": "O DJ Bot não existe mais ou não foi aprovado. Veja o cartão do Bot.",
+    "why_no_picks": "Nenhuma das músicas dele pôde tocar. Toque em Fazer uma agora para tentar de novo.",
+    "why_bad_reply": "Não deu para ler a resposta dele. Toque em Fazer uma agora para tentar de novo.",
+    "why_busy": "Seu parceiro estava ocupado com outro pedido. Tente de novo em um minuto.",
+    "why_other": "Confira se o Kiro Crew está conectado e toque em Fazer uma agora.",
+    "one_time_hint": "Deixe pelo menos um horário. Escolha outro para remover este."
   }
 }
