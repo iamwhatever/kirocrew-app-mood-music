@@ -37,6 +37,8 @@ export interface SavedPending {
   play?: { pickId: string; site: PickSource; refill: boolean; queueGen?: number; pagePlays?: boolean }
   /** Picks asked for once in place of a refill's repeats: added after the list of `queueGen`, never asked for again. */
   more?: { queueGen?: number }
+  /** A pick turn out on the DJ Bot (`backend/bot.py`): its turn id. The chat is not waited on. */
+  bot?: string
 }
 
 export interface PageView {
@@ -76,6 +78,7 @@ function readPending(v: unknown): SavedPending | null {
     steered: p.steered === true || undefined,
     play: readPlay(p.play),
     more: readMore(p.more),
+    ...(typeof p.bot === 'string' && /^[0-9a-f]{32}$/.test(p.bot) ? { bot: p.bot } : {}),
   }
 }
 

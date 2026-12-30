@@ -9,8 +9,8 @@
  * the buddy wrote between them, always shown in the record with the
  * conversation. Tool names and URLs stay in the full chat.
  */
-import type { SlotData, SlotMessage } from './api'
-import { replyText } from './replyParse'
+import type { BeforeLine, BotTurn, SlotData, SlotMessage } from './api'
+import { parseDjReply, replyText } from './replyParse'
 
 export type Phase = 'thinking' | 'searching' | 'reading' | 'writing' | 'checking' | 'playing'
 
@@ -42,6 +42,8 @@ export interface Line {
   steps?: Step[]
   /** On a person's line: put into the buddy's running turn (a steer). */
   steered?: boolean
+  /** On a buddy line: the DJ Bot picked these, not the chat. */
+  bot?: boolean
 }
 
 /** The heads `request.prompt.ts` writes on the line after `[Mood Music]`. */
@@ -170,7 +172,10 @@ export function conversation(slot: SlotData | undefined): Line[] {
   let last: SlotMessage | null = null
   let turn: SlotMessage[] = []
   const flush = () => {
-    if (last?.content) out.push({ who: 'buddy', text: replyText(last.content), reply: last.content, steps: stepsOf(turn) })
+    if (last?.content) {
+      const bot = last.meta?.kind === 'bot'
+      out.push({ who: 'buddy', text: replyText(last.content), reply: last.content, steps: stepsOf(turn), ...(bot ? { bot } : {}) })
+    }
     last = null
     turn = []
   }
@@ -195,6 +200,48 @@ export function conversation(slot: SlotData | undefined): Line[] {
   }
   if (!slot?.running) flush()
   return out
+}
+
+/**
+ * The chat's rows with the DJ Bot's finished turns put in where they happened:
+ * each after the `after` rows the chat held when it went out. Only for drawing the
+ * conversation: what the page waits on in the chat is read off the chat alone.
+ */
+export function withBotTurns(slot: SlotData | undefined, turns: BotTurn[] | undefined): SlotData | undefined {
+  if (!turns?.length) return slot
+  const rows = msgs(slot)
+  const sorted = [...turns].sort((a, b) => a.after - b.after || a.at - b.at)
+  const out: SlotMessage[] = []
+  let next = 0
+  const put = (upTo: number) => {
+    while (next < sorted.length && sorted[next].after <= upTo) {
+      const t = sorted[next++]
+      out.push({ role: 'user', content: t.request }, { role: 'assistant', content: t.reply, meta: { kind: 'bot' } })
+    }
+  }
+  rows.forEach((m, i) => { put(i); out.push(m) })
+  put(Number.MAX_SAFE_INTEGER)
+  return { ...slot, messages: out }
+}
+
+/** How many of the conversation's newest lines a Bot turn carries, and how long each may be. */
+export const BEFORE_LINES = 6
+const BEFORE_CHARS = 600
+
+/**
+ * The newest lines of the conversation, for a DJ Bot turn: it starts fresh each
+ * time, so an answer to its question, or a follow-up, needs what came before. A
+ * buddy line carries its question and the songs it picked.
+ */
+export function beforeLines(lines: Line[]): BeforeLine[] {
+  return lines.slice(-BEFORE_LINES).map(line => {
+    if (line.who === 'you') return { who: 'you' as const, text: line.text.slice(0, BEFORE_CHARS) }
+    const parsed = line.reply ? parseDjReply(line.reply) : null
+    const songs = (parsed?.picks ?? []).map(p => (p.artist ? `${p.title} - ${p.artist}` : p.title)).join('; ')
+    const text = [line.text, parsed?.question ? `Question: ${parsed.question}` : '', songs ? `Picks: ${songs}` : '']
+      .filter(Boolean).join(' ')
+    return { who: 'buddy' as const, text: text.slice(0, BEFORE_CHARS) }
+  }).filter(l => l.text)
 }
 
 /** What the buddy is doing in the running turn, or null when nothing is running. */

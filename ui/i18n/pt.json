@@ -332,5 +332,16 @@
     "how_buddy": "O parceiro só abre os sites ligados. Ele pode ler esta lista, mas não mudá-la.",
     "how_add": "Ao adicionar um site, o Kiro Crew pergunta primeiro, na própria janela. Desligar ou remover um site vale na hora.",
     "how_new": "Num site novo, o parceiro descobre o caminho sozinho na primeira vez. Os passos salvos ficam separados para cada site."
+  },
+  "bot": {
+    "title": "Bot DJ",
+    "approve": "As músicas podem vir do seu próprio Bot DJ. Aprove \"Bots\" na página do app primeiro.",
+    "approve_button": "Abrir a página do app",
+    "none": "Crie seu próprio Bot DJ para escolher as músicas. Ele só escolhe, com busca na web; as músicas continuam tocando aqui. Use-o nesta página.",
+    "make": "Criar um Bot",
+    "make_failed": "O Kiro Crew não criou o Bot ({{code}}). O chat do app escolhe como antes.",
+    "ready": "{{name}} escolhe suas músicas. Use-o nesta página: o chat dele não tem os dados deste app.",
+    "picking": "Seu Bot DJ está escolhendo músicas…",
+    "mark": "Bot"
   }
 }

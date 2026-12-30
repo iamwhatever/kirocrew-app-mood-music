@@ -332,5 +332,16 @@
     "how_buddy": "The buddy opens only the sites that are on. It can read this list, but it cannot change it.",
     "how_add": "Adding a site asks you first, in Kiro Crew's own window. Turning a site off or removing it works at once.",
     "how_new": "On a new site the buddy finds the way itself the first time. It keeps its saved steps for each site apart."
+  },
+  "bot": {
+    "title": "DJ Bot",
+    "approve": "Picks can come from a DJ Bot of your own. Approve \"Bots\" on the app's page first.",
+    "approve_button": "Open the app's page",
+    "none": "Make a DJ Bot of your own to pick the songs. It only picks, with web search: songs still play here. Use it from this page.",
+    "make": "Make a Bot",
+    "make_failed": "Kiro Crew did not make the Bot ({{code}}). The app's own chat picks as before.",
+    "ready": "{{name}} picks your songs. Use it from this page: its own chat has none of this app's data.",
+    "picking": "Your DJ Bot is picking songs…",
+    "mark": "Bot"
   }
 }

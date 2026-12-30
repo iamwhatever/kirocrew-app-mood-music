@@ -214,6 +214,45 @@ export function grantCause(e: unknown): GrantCause | 'other' | null {
   }
 }
 
+/**
+ * The DJ Bot (`backend/bot.py`): `not_approved` while the app has no Bot grant
+ * (`ctx.members` is null: approve it on the app's page), `old_host` on a Kiro Crew
+ * that cannot make one, `none` before the person makes it, `ready` once made.
+ */
+export type BotState = 'not_approved' | 'old_host' | 'none' | 'ready' | 'error'
+
+/** One finished Bot pick turn, for the record: `after`, how many chat rows came before it. */
+export interface BotTurn {
+  id: string
+  after: number
+  request: string
+  reply: string
+  at: number
+}
+
+export interface BotInfo {
+  state: BotState
+  member_id?: string
+  name?: string
+  turns: BotTurn[]
+}
+
+/** A pick turn on the Bot: `failed` (timed out, refused, gone) means the page asks the chat. */
+export interface BotTurnRead {
+  id: string
+  status: 'running' | 'done' | 'failed' | 'cancelled'
+  reply?: string
+  reason?: string
+  /** On a turn the backend lost (`gone`): its request, which the page then asks of the chat. */
+  message?: string
+}
+
+/** A line of the conversation sent along with a Bot turn, which starts fresh. */
+export interface BeforeLine {
+  who: 'you' | 'buddy'
+  text: string
+}
+
 /** A song in a saved playlist: what it takes to show and to play it (`backend/playlists.py`). */
 export interface PlaylistSong {
   id: string
@@ -257,11 +296,12 @@ export function createMoodApi(api: AppApi) {
     /**
      * Look each pick up on YouTube / bilibili; only confirmed picks come back.
      * A song played or queued lately is dropped (`dropped.recent`), unless
-     * *asked*, the person's own words, names it.
+     * *asked*, the person's own words, names it. *bot*: the picks came from the
+     * DJ Bot, whose turn the backend already counted.
      */
-    verifyPicks: (picks: NewPick[], asked?: string) =>
+    verifyPicks: (picks: NewPick[], asked?: string, bot?: boolean) =>
       api.post<{ picks: NewPick[]; dropped: Record<string, number> }>(
-        `${BASE}/verify-picks`, { picks, ...(asked ? { asked: asked.slice(0, 1000) } : {}) }),
+        `${BASE}/verify-picks`, { picks, ...(asked ? { asked: asked.slice(0, 1000) } : {}), ...(bot ? { bot: true } : {}) }),
     feedback: (pickId: string, verdict: Verdict) =>
       api.put<QueuedPick>(`${BASE}/queue/${encodeURIComponent(pickId)}/feedback`, { verdict }),
     setSettings: (patch: Partial<Settings>) => api.put<Settings>(`${BASE}/settings`, patch),
@@ -343,6 +383,19 @@ export function createMoodApi(api: AppApi) {
     /** Take a queued message back before it runs. False when it could not be (it already ran, or the call failed). */
     cancelQueued: (key: string, queueId: string) =>
       api.del(`/api/chat/slots/${encodeURIComponent(key)}/queue/${encodeURIComponent(queueId)}`).then(() => true, () => false),
+    /** The DJ Bot's state, and its finished turns for the record. Null when the backend cannot say. */
+    bot: () => api.get<BotInfo>(`${BASE}/bot`).catch(() => null),
+    /** Make the DJ Bot: only ever on the person's own click. */
+    makeBot: () => api.post<BotInfo>(`${BASE}/bot`),
+    /**
+     * Start one pick turn on the Bot. The turn's id, or null when the Bot cannot
+     * take it (none, no grant, a refusal): the page then asks the chat.
+     */
+    botAsk: (message: string, before: BeforeLine[], after: number) =>
+      api.post<{ turn_id: string }>(`${BASE}/bot/ask`, { message, before, after })
+        .then(r => (typeof r?.turn_id === 'string' ? r.turn_id : null), () => null),
+    botTurn: (id: string) => api.get<BotTurnRead>(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
+    botStop: (id: string) => api.del<{ stopped: boolean }>(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
     /** Send one turn through the backend; a refusal rejects. Returns the slot key the turn went to. */
     ask: async (message: string): Promise<string> => {
       const receipt = await api.post<{ key: string }>(`${BASE}/buddy/send`, { message }).catch(plainRefusal)

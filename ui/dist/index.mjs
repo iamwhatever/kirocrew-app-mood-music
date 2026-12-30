@@ -1,7 +1,7 @@
 import * as sdk from "@kirocrew/app-sdk";
 import { activeLocale, fmtDateTime, useAppApi, useChatLauncher, useLanguageGeneration, useNavigate } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowDownUp, Brain, Check, ChevronRight, CornerDownRight, ExternalLink, Eye, FileText, Globe, Headphones, Heart, Hourglass, Keyboard, ListMusic, MessageCircleQuestion, MessageSquare, MonitorPlay, MousePointerClick, Music, PanelTop, Pause, Pencil, Pin, PinOff, Play, Plus, RefreshCw, Repeat, Save, Search, Send, ShieldCheck, SkipForward, Sparkles, Square, Trash2, TriangleAlert, Undo2, Volume2, Waves, WifiOff, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, Bot, Brain, Check, ChevronRight, CornerDownRight, ExternalLink, Eye, FileText, Globe, Headphones, Heart, Hourglass, Keyboard, ListMusic, MessageCircleQuestion, MessageSquare, MonitorPlay, MousePointerClick, Music, PanelTop, Pause, Pencil, Pin, PinOff, Play, Plus, RefreshCw, Repeat, Save, Search, Send, ShieldCheck, SkipForward, Sparkles, Square, Trash2, TriangleAlert, Undo2, Volume2, Waves, WifiOff, X } from "lucide-react";
 import { Btn, EmptyState, ErrorNotice, PageHeader, SegmentedControl } from "@kirocrew/app-sdk/ui";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/i18n.ts
@@ -354,6 +354,17 @@ var CATALOGS = {
 			"how_buddy": "সঙ্গী শুধু চালু সাইটগুলো খোলে। সে এই তালিকা পড়তে পারে, বদলাতে পারে না।",
 			"how_add": "সাইট যোগ করার আগে Kiro Crew নিজের জানালায় আপনাকে জিজ্ঞেস করে। বন্ধ করা বা সরানো সঙ্গে সঙ্গে কাজ করে।",
 			"how_new": "নতুন সাইটে সঙ্গী প্রথমবার নিজেই পথ খুঁজে নেয়। প্রতিটি সাইটের জন্য তার সংরক্ষিত ধাপ আলাদা থাকে।"
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "গান আপনার নিজের DJ Bot বেছে দিতে পারে। আগে অ্যাপের পেজে \"Bots\" অনুমোদন করুন।",
+			"approve_button": "অ্যাপের পেজ খুলুন",
+			"none": "গান বাছতে নিজের একটি DJ Bot বানান। এটি ওয়েব সার্চ দিয়ে শুধু গান বাছে; গান এখানেই বাজে। এই পেজ থেকেই এটি ব্যবহার করুন।",
+			"make": "Bot বানান",
+			"make_failed": "Kiro Crew Bot বানায়নি ({{code}})। আগের মতো অ্যাপের চ্যাট গান বাছে।",
+			"ready": "{{name}} আপনার গান বাছে। এই পেজ থেকেই এটি ব্যবহার করুন: এর নিজের চ্যাটে এই অ্যাপের কোনো ডেটা নেই।",
+			"picking": "আপনার DJ Bot গান বাছছে…",
+			"mark": "Bot"
 		}
 	},
 	de: {
@@ -690,6 +701,17 @@ var CATALOGS = {
 			"how_buddy": "Der Buddy öffnet nur Seiten, die an sind. Er kann diese Liste lesen, aber nicht ändern.",
 			"how_add": "Beim Hinzufügen fragt Kiro Crew dich zuerst in einem eigenen Fenster. Ausschalten oder Entfernen wirkt sofort.",
 			"how_new": "Auf einer neuen Seite findet der Buddy beim ersten Mal selbst den Weg. Seine gespeicherten Schritte bleiben für jede Seite getrennt."
+		},
+		bot: {
+			"title": "DJ-Bot",
+			"approve": "Ein eigener DJ-Bot kann die Songs auswählen. Genehmige zuerst „Bots“ auf der Seite der App.",
+			"approve_button": "Seite der App öffnen",
+			"none": "Erstelle einen eigenen DJ-Bot, der die Songs auswählt. Er wählt nur aus, mit Websuche; die Songs laufen weiter hier. Nutze ihn auf dieser Seite.",
+			"make": "Bot erstellen",
+			"make_failed": "Kiro Crew hat den Bot nicht erstellt ({{code}}). Der Chat der App wählt wie bisher.",
+			"ready": "{{name}} wählt deine Songs. Nutze ihn auf dieser Seite: Sein eigener Chat hat keine Daten dieser App.",
+			"picking": "Dein DJ-Bot wählt Songs aus…",
+			"mark": "Bot"
 		}
 	},
 	en: {
@@ -1026,6 +1048,17 @@ var CATALOGS = {
 			"how_buddy": "The buddy opens only the sites that are on. It can read this list, but it cannot change it.",
 			"how_add": "Adding a site asks you first, in Kiro Crew's own window. Turning a site off or removing it works at once.",
 			"how_new": "On a new site the buddy finds the way itself the first time. It keeps its saved steps for each site apart."
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "Picks can come from a DJ Bot of your own. Approve \"Bots\" on the app's page first.",
+			"approve_button": "Open the app's page",
+			"none": "Make a DJ Bot of your own to pick the songs. It only picks, with web search: songs still play here. Use it from this page.",
+			"make": "Make a Bot",
+			"make_failed": "Kiro Crew did not make the Bot ({{code}}). The app's own chat picks as before.",
+			"ready": "{{name}} picks your songs. Use it from this page: its own chat has none of this app's data.",
+			"picking": "Your DJ Bot is picking songs…",
+			"mark": "Bot"
 		}
 	},
 	es: {
@@ -1362,6 +1395,17 @@ var CATALOGS = {
 			"how_buddy": "El compañero solo abre los sitios activos. Puede leer esta lista, pero no cambiarla.",
 			"how_add": "Al añadir un sitio, Kiro Crew te pregunta primero en su propia ventana. Desactivar o quitar un sitio surte efecto al instante.",
 			"how_new": "En un sitio nuevo, el compañero encuentra el camino por sí mismo la primera vez. Guarda sus pasos por separado para cada sitio."
+		},
+		bot: {
+			"title": "Bot DJ",
+			"approve": "Las canciones pueden venir de tu propio Bot DJ. Primero aprueba \"Bots\" en la página de la app.",
+			"approve_button": "Abrir la página de la app",
+			"none": "Crea tu propio Bot DJ para elegir las canciones. Solo elige, con búsqueda web; las canciones siguen sonando aquí. Úsalo desde esta página.",
+			"make": "Crear un Bot",
+			"make_failed": "Kiro Crew no creó el Bot ({{code}}). El chat de la app elige como antes.",
+			"ready": "{{name}} elige tus canciones. Úsalo desde esta página: su propio chat no tiene los datos de esta app.",
+			"picking": "Tu Bot DJ está eligiendo canciones…",
+			"mark": "Bot"
 		}
 	},
 	fr: {
@@ -1698,6 +1742,17 @@ var CATALOGS = {
 			"how_buddy": "Le compagnon n’ouvre que les sites actifs. Il peut lire cette liste, mais pas la modifier.",
 			"how_add": "Pour ajouter un site, Kiro Crew te demande d’abord dans sa propre fenêtre. Désactiver ou retirer un site agit tout de suite.",
 			"how_new": "Sur un nouveau site, le compagnon trouve seul le chemin la première fois. Il garde ses étapes enregistrées à part pour chaque site."
+		},
+		bot: {
+			"title": "Bot DJ",
+			"approve": "Les chansons peuvent venir de ton propre Bot DJ. Approuve d’abord « Bots » sur la page de l’app.",
+			"approve_button": "Ouvrir la page de l’app",
+			"none": "Crée ton propre Bot DJ pour choisir les chansons. Il ne fait que choisir, avec la recherche web ; les chansons se lisent toujours ici. Utilise-le depuis cette page.",
+			"make": "Créer un Bot",
+			"make_failed": "Kiro Crew n’a pas créé le Bot ({{code}}). Le chat de l’app choisit comme avant.",
+			"ready": "{{name}} choisit tes chansons. Utilise-le depuis cette page : son propre chat n’a aucune donnée de cette app.",
+			"picking": "Ton Bot DJ choisit des chansons…",
+			"mark": "Bot"
 		}
 	},
 	hi: {
@@ -2034,6 +2089,17 @@ var CATALOGS = {
 			"how_buddy": "साथी सिर्फ़ चालू साइटें खोलता है। वह यह सूची पढ़ सकता है, बदल नहीं सकता।",
 			"how_add": "साइट जोड़ते समय Kiro Crew पहले अपनी खिड़की में आपसे पूछता है। बंद करना या हटाना तुरंत लागू होता है।",
 			"how_new": "नई साइट पर साथी पहली बार खुद रास्ता ढूँढता है। हर साइट के लिए उसके सहेजे कदम अलग रहते हैं।"
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "गाने आपके अपने DJ Bot से आ सकते हैं। पहले ऐप के पेज पर \"Bots\" को मंज़ूरी दें।",
+			"approve_button": "ऐप का पेज खोलें",
+			"none": "गाने चुनने के लिए अपना DJ Bot बनाएँ। यह वेब खोज से सिर्फ़ गाने चुनता है; गाने यहीं बजते हैं। इसे इसी पेज से इस्तेमाल करें।",
+			"make": "Bot बनाएँ",
+			"make_failed": "Kiro Crew ने Bot नहीं बनाया ({{code}})। पहले की तरह ऐप की चैट गाने चुनती है।",
+			"ready": "{{name}} आपके गाने चुनता है। इसे इसी पेज से इस्तेमाल करें: इसकी अपनी चैट में इस ऐप का डेटा नहीं है।",
+			"picking": "आपका DJ Bot गाने चुन रहा है…",
+			"mark": "Bot"
 		}
 	},
 	it: {
@@ -2370,6 +2436,17 @@ var CATALOGS = {
 			"how_buddy": "Il compagno apre solo i siti attivi. Può leggere questo elenco, ma non cambiarlo.",
 			"how_add": "Quando aggiungi un sito, Kiro Crew te lo chiede prima nella sua finestra. Spegnere o rimuovere un sito ha effetto subito.",
 			"how_new": "Su un sito nuovo il compagno trova da solo la strada la prima volta. Tiene i passi salvati separati per ogni sito."
+		},
+		bot: {
+			"title": "Bot DJ",
+			"approve": "Le canzoni possono arrivare da un tuo Bot DJ. Prima approva \"Bots\" nella pagina dell'app.",
+			"approve_button": "Apri la pagina dell'app",
+			"none": "Crea un tuo Bot DJ che sceglie le canzoni. Sceglie soltanto, con la ricerca web; le canzoni suonano ancora qui. Usalo da questa pagina.",
+			"make": "Crea un Bot",
+			"make_failed": "Kiro Crew non ha creato il Bot ({{code}}). La chat dell'app sceglie come prima.",
+			"ready": "{{name}} sceglie le tue canzoni. Usalo da questa pagina: la sua chat non ha i dati di questa app.",
+			"picking": "Il tuo Bot DJ sta scegliendo canzoni…",
+			"mark": "Bot"
 		}
 	},
 	ja: {
@@ -2706,6 +2783,17 @@ var CATALOGS = {
 			"how_buddy": "相棒はオンのサイトだけを開きます。この一覧を読めますが、変更はできません。",
 			"how_add": "サイトを追加するときは、Kiro Crew 自身の画面でまず確認されます。オフや削除はすぐ反映されます。",
 			"how_new": "新しいサイトでは、相棒が最初に自分でやり方を探します。保存した手順はサイトごとに別々に残ります。"
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "自分の DJ Bot に曲を選ばせられます。まずアプリのページで「Bots」を承認してください。",
+			"approve_button": "アプリのページを開く",
+			"none": "曲を選ぶ自分の DJ Bot を作れます。Web 検索で選ぶだけで、曲はここで再生されます。このページから使ってください。",
+			"make": "Bot を作る",
+			"make_failed": "Kiro Crew は Bot を作りませんでした（{{code}}）。これまでどおりアプリのチャットが選びます。",
+			"ready": "{{name}} が曲を選びます。このページから使ってください。Bot 自身のチャットにはこのアプリのデータがありません。",
+			"picking": "DJ Bot が曲を選んでいます…",
+			"mark": "Bot"
 		}
 	},
 	ko: {
@@ -3042,6 +3130,17 @@ var CATALOGS = {
 			"how_buddy": "버디는 켜진 사이트만 열어요. 이 목록을 읽을 수는 있지만 바꿀 수는 없어요.",
 			"how_add": "사이트를 추가하면 Kiro Crew가 자기 창에서 먼저 물어봐요. 끄기와 삭제는 바로 적용돼요.",
 			"how_new": "새 사이트에서는 친구가 처음에 스스로 방법을 찾아요. 저장된 단계는 사이트마다 따로 남아요."
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "나만의 DJ Bot이 곡을 고르게 할 수 있어요. 먼저 앱 페이지에서 \"Bots\"를 승인하세요.",
+			"approve_button": "앱 페이지 열기",
+			"none": "곡을 고를 나만의 DJ Bot을 만드세요. 웹 검색으로 고르기만 하고, 곡은 여기서 재생돼요. 이 페이지에서 사용하세요.",
+			"make": "Bot 만들기",
+			"make_failed": "Kiro Crew가 Bot을 만들지 않았어요({{code}}). 전처럼 앱의 채팅이 곡을 골라요.",
+			"ready": "{{name}}이(가) 곡을 골라요. 이 페이지에서 사용하세요. Bot 자체 채팅에는 이 앱의 데이터가 없어요.",
+			"picking": "DJ Bot이 곡을 고르는 중…",
+			"mark": "Bot"
 		}
 	},
 	pt: {
@@ -3378,6 +3477,17 @@ var CATALOGS = {
 			"how_buddy": "O parceiro só abre os sites ligados. Ele pode ler esta lista, mas não mudá-la.",
 			"how_add": "Ao adicionar um site, o Kiro Crew pergunta primeiro, na própria janela. Desligar ou remover um site vale na hora.",
 			"how_new": "Num site novo, o parceiro descobre o caminho sozinho na primeira vez. Os passos salvos ficam separados para cada site."
+		},
+		bot: {
+			"title": "Bot DJ",
+			"approve": "As músicas podem vir do seu próprio Bot DJ. Aprove \"Bots\" na página do app primeiro.",
+			"approve_button": "Abrir a página do app",
+			"none": "Crie seu próprio Bot DJ para escolher as músicas. Ele só escolhe, com busca na web; as músicas continuam tocando aqui. Use-o nesta página.",
+			"make": "Criar um Bot",
+			"make_failed": "O Kiro Crew não criou o Bot ({{code}}). O chat do app escolhe como antes.",
+			"ready": "{{name}} escolhe suas músicas. Use-o nesta página: o chat dele não tem os dados deste app.",
+			"picking": "Seu Bot DJ está escolhendo músicas…",
+			"mark": "Bot"
 		}
 	},
 	ru: {
@@ -3714,6 +3824,17 @@ var CATALOGS = {
 			"how_buddy": "Помощник открывает только включённые сайты. Он может читать этот список, но не может его менять.",
 			"how_add": "При добавлении сайта Kiro Crew сначала спросит вас в своём окне. Выключение и удаление работают сразу.",
 			"how_new": "На новом сайте помощник в первый раз сам находит, как включить песню. Сохранённые шаги хранятся отдельно для каждого сайта."
+		},
+		bot: {
+			"title": "DJ-бот",
+			"approve": "Песни может подбирать ваш собственный DJ-бот. Сначала одобрите «Bots» на странице приложения.",
+			"approve_button": "Открыть страницу приложения",
+			"none": "Создайте своего DJ-бота, который подбирает песни. Он только подбирает, через веб-поиск; песни по-прежнему играют здесь. Пользуйтесь им с этой страницы.",
+			"make": "Создать бота",
+			"make_failed": "Kiro Crew не создал бота ({{code}}). Чат приложения подбирает, как раньше.",
+			"ready": "{{name}} подбирает ваши песни. Пользуйтесь им с этой страницы: в его собственном чате нет данных этого приложения.",
+			"picking": "Ваш DJ-бот подбирает песни…",
+			"mark": "Бот"
 		}
 	},
 	"zh-CN": {
@@ -4050,6 +4171,17 @@ var CATALOGS = {
 			"how_buddy": "搭子只打开开着的网站。它能读这个列表，但不能改。",
 			"how_add": "添加网站时，Kiro Crew 会先用自己的窗口问你。关闭或删除网站会马上生效。",
 			"how_new": "在新网站上，搭子第一次会自己摸索怎么播。它为每个网站分开保存步骤。"
+		},
+		bot: {
+			"title": "DJ Bot",
+			"approve": "可以让你自己的 DJ Bot 来选歌。请先在应用页面批准“Bots”。",
+			"approve_button": "打开应用页面",
+			"none": "做一个你自己的 DJ Bot 来选歌。它只选歌，用网页搜索；歌还在这里播放。请在这个页面使用它。",
+			"make": "做一个 Bot",
+			"make_failed": "Kiro Crew 没有做出 Bot（{{code}}）。仍由应用自己的聊天选歌。",
+			"ready": "{{name}} 为你选歌。请在这个页面使用它：它自己的聊天里没有这个应用的数据。",
+			"picking": "你的 DJ Bot 正在选歌…",
+			"mark": "Bot"
 		}
 	}
 };
@@ -4604,11 +4736,13 @@ function createMoodApi(api) {
 		/**
 		* Look each pick up on YouTube / bilibili; only confirmed picks come back.
 		* A song played or queued lately is dropped (`dropped.recent`), unless
-		* *asked*, the person's own words, names it.
+		* *asked*, the person's own words, names it. *bot*: the picks came from the
+		* DJ Bot, whose turn the backend already counted.
 		*/
-		verifyPicks: (picks, asked) => api.post(`${BASE}/verify-picks`, {
+		verifyPicks: (picks, asked, bot) => api.post(`${BASE}/verify-picks`, {
 			picks,
-			...asked ? { asked: asked.slice(0, 1e3) } : {}
+			...asked ? { asked: asked.slice(0, 1e3) } : {},
+			...bot ? { bot: true } : {}
 		}),
 		feedback: (pickId, verdict) => api.put(`${BASE}/queue/${encodeURIComponent(pickId)}/feedback`, { verdict }),
 		setSettings: (patch) => api.put(`${BASE}/settings`, patch),
@@ -4685,6 +4819,21 @@ function createMoodApi(api) {
 		})),
 		/** Take a queued message back before it runs. False when it could not be (it already ran, or the call failed). */
 		cancelQueued: (key, queueId) => api.del(`/api/chat/slots/${encodeURIComponent(key)}/queue/${encodeURIComponent(queueId)}`).then(() => true, () => false),
+		/** The DJ Bot's state, and its finished turns for the record. Null when the backend cannot say. */
+		bot: () => api.get(`${BASE}/bot`).catch(() => null),
+		/** Make the DJ Bot: only ever on the person's own click. */
+		makeBot: () => api.post(`${BASE}/bot`),
+		/**
+		* Start one pick turn on the Bot. The turn's id, or null when the Bot cannot
+		* take it (none, no grant, a refusal): the page then asks the chat.
+		*/
+		botAsk: (message, before, after) => api.post(`${BASE}/bot/ask`, {
+			message,
+			before,
+			after
+		}).then((r) => typeof r?.turn_id === "string" ? r.turn_id : null, () => null),
+		botTurn: (id) => api.get(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
+		botStop: (id) => api.del(`${BASE}/bot/turns/${encodeURIComponent(id)}`),
 		/** Send one turn through the backend; a refusal rejects. Returns the slot key the turn went to. */
 		ask: async (message) => {
 			return (await api.post(`${BASE}/buddy/send`, { message }).catch(plainRefusal)).key;
@@ -7715,12 +7864,16 @@ function conversation(slot) {
 	let last = null;
 	let turn = [];
 	const flush = () => {
-		if (last?.content) out.push({
-			who: "buddy",
-			text: replyText(last.content),
-			reply: last.content,
-			steps: stepsOf(turn)
-		});
+		if (last?.content) {
+			const bot = last.meta?.kind === "bot";
+			out.push({
+				who: "buddy",
+				text: replyText(last.content),
+				reply: last.content,
+				steps: stepsOf(turn),
+				...bot ? { bot } : {}
+			});
+		}
 		last = null;
 		turn = [];
 	};
@@ -7758,6 +7911,64 @@ function conversation(slot) {
 	}
 	if (!slot?.running) flush();
 	return out;
+}
+/**
+* The chat's rows with the DJ Bot's finished turns put in where they happened:
+* each after the `after` rows the chat held when it went out. Only for drawing the
+* conversation: what the page waits on in the chat is read off the chat alone.
+*/
+function withBotTurns(slot, turns) {
+	if (!turns?.length) return slot;
+	const rows = msgs(slot);
+	const sorted = [...turns].sort((a, b) => a.after - b.after || a.at - b.at);
+	const out = [];
+	let next = 0;
+	const put = (upTo) => {
+		while (next < sorted.length && sorted[next].after <= upTo) {
+			const t = sorted[next++];
+			out.push({
+				role: "user",
+				content: t.request
+			}, {
+				role: "assistant",
+				content: t.reply,
+				meta: { kind: "bot" }
+			});
+		}
+	};
+	rows.forEach((m, i) => {
+		put(i);
+		out.push(m);
+	});
+	put(Number.MAX_SAFE_INTEGER);
+	return {
+		...slot,
+		messages: out
+	};
+}
+var BEFORE_CHARS = 600;
+/**
+* The newest lines of the conversation, for a DJ Bot turn: it starts fresh each
+* time, so an answer to its question, or a follow-up, needs what came before. A
+* buddy line carries its question and the songs it picked.
+*/
+function beforeLines(lines) {
+	return lines.slice(-6).map((line) => {
+		if (line.who === "you") return {
+			who: "you",
+			text: line.text.slice(0, BEFORE_CHARS)
+		};
+		const parsed = line.reply ? parseDjReply(line.reply) : null;
+		const songs = (parsed?.picks ?? []).map((p) => p.artist ? `${p.title} - ${p.artist}` : p.title).join("; ");
+		return {
+			who: "buddy",
+			text: [
+				line.text,
+				parsed?.question ? `Question: ${parsed.question}` : "",
+				songs ? `Picks: ${songs}` : ""
+			].filter(Boolean).join(" ").slice(0, BEFORE_CHARS)
+		};
+	}).filter((l) => l.text);
 }
 /** What the buddy is doing in the running turn, or null when nothing is running. */
 function buddyStatus(slot, checking) {
@@ -7866,7 +8077,8 @@ function readPending(v) {
 		say: p.say === true || void 0,
 		steered: p.steered === true || void 0,
 		play: readPlay(p.play),
-		more: readMore(p.more)
+		more: readMore(p.more),
+		...typeof p.bot === "string" && /^[0-9a-f]{32}$/.test(p.bot) ? { bot: p.bot } : {}
 	};
 }
 function readPlay(v) {
@@ -8136,6 +8348,11 @@ function MoodMusicPage() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState(null);
 	const [turnFailed, setTurnFailed] = useState("");
+	const [botInfo, setBotInfo] = useState(null);
+	const botRef = useRef(botInfo);
+	botRef.current = botInfo;
+	const [makingBot, setMakingBot] = useState(false);
+	const [botError, setBotError] = useState("");
 	const [droppedAll, setDroppedAll] = useState(0);
 	const [notice, setNotice] = useState(null);
 	const [dismissedRemember, setDismissedRemember] = useState("");
@@ -8157,6 +8374,7 @@ function MoodMusicPage() {
 	const momentRef = useRef("");
 	const lastAskRef = useRef("");
 	const lastShownRef = useRef("");
+	const lastViaBotRef = useRef(false);
 	const queueMemoryRef = useRef([]);
 	const chipRef = useRef(null);
 	chipRef.current = chip;
@@ -8165,6 +8383,9 @@ function MoodMusicPage() {
 	}, [moodApi]);
 	useEffect(() => {
 		let live = true;
+		moodApi.bot().then((b) => {
+			if (live) setBotInfo(b);
+		});
 		moodApi.state().then(async (s) => {
 			if (!live) return;
 			setState(s);
@@ -8180,7 +8401,10 @@ function MoodMusicPage() {
 				const read = await moodApi.getSlot(key).catch(() => void 0);
 				if (!live) return;
 				setSlot(read);
-				if (out && (!saved?.slotKey || saved.slotKey === key)) {
+				if (out?.bot) {
+					momentRef.current = out.momentId;
+					setPending(out);
+				} else if (out && (!saved?.slotKey || saved.slotKey === key)) {
 					const source = replySource(latestReply(read));
 					if (!read || read.running || turnError(read) || !sameReply(out.baseline, read) && source !== s.last_source) {
 						momentRef.current = out.momentId;
@@ -8325,8 +8549,34 @@ function MoodMusicPage() {
 	const heldNow = playingOld && held?.id === browserPick ? held : null;
 	const current = queue.find((p) => p.id === currentId) ?? heldNow ?? (playingOld ? null : queue.find((p) => p.feedback !== "skipped") ?? null);
 	const knownSongs = useMemo(() => new Set((state?.memory ?? []).filter((m) => m.kind === "known").map((m) => songKey(m.title, m.artist))), [state?.memory]);
-	/** Send one turn to the buddy and start waiting for its reply. */
-	const ask = useCallback(async (message, shown, memoryIds, play, say, more) => {
+	/**
+	* Send one turn to the buddy and start waiting for its reply. *viaBot*: a pick
+	* request, which goes to the DJ Bot once the person made it; when the Bot cannot
+	* take it, it goes to the chat as before.
+	*/
+	const ask = useCallback(async (message, shown, memoryIds, play, say, more, viaBot) => {
+		lastViaBotRef.current = !!viaBot;
+		const bot = botRef.current;
+		if (viaBot && bot?.state === "ready") {
+			const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => void 0) : void 0;
+			const before = beforeLines(conversation(withBotTurns(read, bot.turns)));
+			const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0);
+			if (id) {
+				lastAskRef.current = message;
+				lastShownRef.current = shown;
+				setPending({
+					momentId: momentRef.current,
+					baseline: "",
+					memoryIds,
+					text: shown,
+					...say ? { say } : {},
+					bot: id
+				});
+				stickRef.current = true;
+				setAtBottom(true);
+				return;
+			}
+		}
 		const known = slotRef.current ?? (await moodApi.openSlot()).key;
 		const before = await moodApi.getSlot(known).catch(() => void 0);
 		lastAskRef.current = message;
@@ -8417,7 +8667,7 @@ function MoodMusicPage() {
 	* are in, so words that did not get in stay where they were typed.
 	*/
 	const send = (kind, words, sent) => {
-		if (!words) return;
+		if (!words || pending?.bot) return;
 		if (pending) {
 			steerIn(kind, words).then((ok) => {
 				if (ok) sent?.();
@@ -8443,7 +8693,7 @@ function MoodMusicPage() {
 				explore,
 				stayOnly,
 				nowPlaying
-			}), words, ids, void 0, kind === "say");
+			}), words, ids, void 0, kind === "say", void 0, true);
 		});
 	};
 	/**
@@ -8480,6 +8730,14 @@ function MoodMusicPage() {
 	};
 	const moreLike = (pick) => send("more", pick.artist ? `"${pick.title}" - ${pick.artist}` : `"${pick.title}"`);
 	const stop = () => {
+		if (pending?.bot) {
+			setPending((p) => p ? {
+				...p,
+				stopped: true
+			} : p);
+			moodApi.botStop(pending.bot).catch(() => void 0);
+			return;
+		}
 		const key = slotRef.current;
 		if (!key || !pending) return;
 		setPending((p) => p ? {
@@ -8505,6 +8763,40 @@ function MoodMusicPage() {
 		let lastMove = Date.now();
 		let failingSince = 0;
 		const timer = setInterval(async () => {
+			if (pending.bot) {
+				if (!live) return;
+				let turn;
+				try {
+					turn = await moodApi.botTurn(pending.bot);
+					failingSince = 0;
+					setOffline(false);
+				} catch {
+					if (!failingSince) failingSince = Date.now();
+					if (Date.now() - failingSince > 1e4) setOffline(true);
+					return;
+				}
+				if (!live || turn.status === "running") return;
+				live = false;
+				setPending(null);
+				setStuck(false);
+				if (pending.stopped || turn.status === "cancelled") {
+					setNotice(t("chat.stopped"));
+					return;
+				}
+				if (turn.status !== "done" || !turn.reply) {
+					const again = turn.message || lastAskRef.current;
+					if (!again) {
+						setError(turn.reason || "unknown");
+						return;
+					}
+					run(() => ask(again, pending.text, pending.memoryIds, void 0, pending.say));
+					return;
+				}
+				const fresh = await moodApi.bot();
+				if (fresh) setBotInfo(fresh);
+				await applyPicks(pending, parseDjReply(turn.reply), replySource(turn.reply));
+				return;
+			}
 			const key = slotRef.current;
 			if (!key || !live) return;
 			let read;
@@ -8573,69 +8865,76 @@ function MoodMusicPage() {
 				if (parsed?.picks.length) await addRefill(parsed, source, turn.more.queueGen);
 				return;
 			}
-			if (!parsed) {
-				setError("unreadable");
-				return;
-			}
-			if (parsed.scene) setScene(parsed.scene);
-			else {
-				const tagLook = moodLookFor(parsed.moodTags);
-				if (!chipRef.current && tagLook !== "neutral") setScene((s) => s.source === "neutral" ? presetScene(tagLook) : s);
-			}
-			if (parsed.picks.length === 0) {
-				if (parsed.action && parsed.action !== "play") {
-					setAction({ kind: parsed.action });
-					return;
-				}
-				if (!parsed.question && !parsed.followUps.length) {
-					if (parsed.dropped > 0) {
-						setDroppedAll(parsed.dropped);
-						setError("all_dropped");
-					} else setError("unreadable");
-				}
-				return;
-			}
-			setChecking(true);
-			try {
-				const checked = await moodApi.verifyPicks(parsed.picks, turn.say ? turn.text : void 0);
-				const dropped = parsed.dropped + Object.values(checked.dropped).reduce((a, b) => a + b, 0);
-				const recent = checked.dropped.recent ?? 0;
-				if (checked.picks.length === 0) {
-					setDroppedAll(dropped);
-					setError(recent === dropped ? "all_recent" : "all_dropped");
-					return;
-				}
-				const notes = [...dropped > recent ? [t("page.dropped", { count: dropped - recent })] : [], ...recent ? [t("page.dropped_recent", { count: recent })] : []];
-				if (notes.length) setNotice(notes.join(" · "));
-				const momentId = turn.say ? (await moodApi.addMoment(turn.text)).id : turn.momentId;
-				const playing = browserPickRef.current;
-				const before = queueRef.current.find((p) => p.id === playing);
-				const playsOn = !!playing && (songOn(crewRef.current) || playing === turn.play?.pickId);
-				const { queue: next } = await moodApi.setQueue({
-					source,
-					moment_id: momentId || void 0,
-					mood_tags: parsed.moodTags,
-					picks: checked.picks
-				});
-				queueMemoryRef.current = turn.memoryIds;
-				if (playsOn) setHeld((h) => before ?? h);
-				setState(await moodApi.state());
-				setCurrentId(playsOn ? playing : next[0]?.id ?? null);
-				if (parsed.action === "play" && next[0]) setAction({
-					kind: "play",
-					pickId: next[0].id
-				});
-			} catch (e) {
-				setError(errMessage(e) || "unknown");
-			} finally {
-				setChecking(false);
-			}
+			await applyPicks(turn, parsed, source);
 		}, POLL_MS);
 		return () => {
 			live = false;
 			clearInterval(timer);
 		};
 	}, [pending, moodApi]);
+	/**
+	* A reply's picks, from the chat or the DJ Bot: its scene, a player command, or
+	* picks checked and queued as the new list.
+	*/
+	async function applyPicks(turn, parsed, source) {
+		if (!parsed) {
+			setError("unreadable");
+			return;
+		}
+		if (parsed.scene) setScene(parsed.scene);
+		else {
+			const tagLook = moodLookFor(parsed.moodTags);
+			if (!chipRef.current && tagLook !== "neutral") setScene((s) => s.source === "neutral" ? presetScene(tagLook) : s);
+		}
+		if (parsed.picks.length === 0) {
+			if (parsed.action && parsed.action !== "play") {
+				setAction({ kind: parsed.action });
+				return;
+			}
+			if (!parsed.question && !parsed.followUps.length) {
+				if (parsed.dropped > 0) {
+					setDroppedAll(parsed.dropped);
+					setError("all_dropped");
+				} else setError("unreadable");
+			}
+			return;
+		}
+		setChecking(true);
+		try {
+			const checked = await moodApi.verifyPicks(parsed.picks, turn.say ? turn.text : void 0, !!turn.bot);
+			const dropped = parsed.dropped + Object.values(checked.dropped).reduce((a, b) => a + b, 0);
+			const recent = checked.dropped.recent ?? 0;
+			if (checked.picks.length === 0) {
+				setDroppedAll(dropped);
+				setError(recent === dropped ? "all_recent" : "all_dropped");
+				return;
+			}
+			const notes = [...dropped > recent ? [t("page.dropped", { count: dropped - recent })] : [], ...recent ? [t("page.dropped_recent", { count: recent })] : []];
+			if (notes.length) setNotice(notes.join(" · "));
+			const momentId = turn.say ? (await moodApi.addMoment(turn.text)).id : turn.momentId;
+			const playing = browserPickRef.current;
+			const before = queueRef.current.find((p) => p.id === playing);
+			const playsOn = !!playing && (songOn(crewRef.current) || playing === turn.play?.pickId);
+			const { queue: next } = await moodApi.setQueue({
+				source,
+				moment_id: momentId || void 0,
+				mood_tags: parsed.moodTags,
+				picks: checked.picks
+			});
+			queueMemoryRef.current = turn.memoryIds;
+			if (playsOn) setHeld((h) => before ?? h);
+			setState(await moodApi.state());
+			setCurrentId(playsOn ? playing : next[0]?.id ?? null);
+			if (parsed.action === "play" && next[0]) setAction({
+				kind: "play",
+				pickId: next[0].id
+			});
+		} catch (e) {
+			setError(errMessage(e) || "unknown");
+		} finally {
+			setChecking(false);
+		}
+	}
 	/**
 	* The buddy's answer to a play request. Played: the tab now plays that song,
 	* and the steps that worked replace the site's old ones. Not played: the old
@@ -8819,6 +9118,13 @@ function MoodMusicPage() {
 	const playPick = (pick) => {
 		setCurrentId(pick.id);
 		if (!browserMode) return;
+		if (pending?.bot) {
+			if (!pending.stopped) setAction({
+				kind: "play",
+				pickId: pick.id
+			});
+			return;
+		}
 		if (pending && !pending.stopped) {
 			switchTo(pick);
 			return;
@@ -9092,13 +9398,27 @@ function MoodMusicPage() {
 			else setError(errMessage(e) || "approve_failed");
 		});
 	};
+	/** The person's "Make a Bot": the only way the DJ Bot is made. */
+	const makeBot = () => {
+		if (makingBot) return;
+		setMakingBot(true);
+		setBotError("");
+		moodApi.makeBot().then((b) => setBotInfo(b)).catch((e) => {
+			let code = "unknown";
+			try {
+				code = String(JSON.parse(String(e.body)).code || code);
+			} catch {}
+			setBotError(code);
+		}).finally(() => setMakingBot(false));
+	};
 	const openFullChat = () => {
 		if (slotRef.current) openChat({ slotKey: slotRef.current });
 	};
 	const retry = () => {
 		const again = lastAskRef.current;
 		if (!again) return;
-		run(() => ask(again, lastShownRef.current, []));
+		const viaBot = lastViaBotRef.current;
+		run(() => ask(again, lastShownRef.current, [], void 0, void 0, void 0, viaBot));
 	};
 	const stopAndRetry = () => {
 		const key = slotRef.current;
@@ -9121,20 +9441,21 @@ function MoodMusicPage() {
 		}), t("chat.steered")]
 	});
 	const moving = !reduceMotion && !motionPaused;
-	const status = pending || checking ? buddyStatus(slot, checking) ?? {
+	const botTurn = !!pending?.bot && !checking;
+	const status = pending || checking ? (botTurn ? null : buddyStatus(slot, checking)) ?? {
 		phase: "thinking",
 		searches: 0,
 		pages: 0
 	} : null;
-	const approval = pending ? pendingApproval(slot) : null;
-	const lines = conversation(slot);
+	const approval = pending && !pending.bot ? pendingApproval(slot) : null;
+	const lines = conversation(withBotTurns(slot, botInfo?.turns));
 	const lastBuddy = [...lines].reverse().find((l) => l.who === "buddy");
 	const replyOpen = !pending || !!pending.play && !pending.steered;
 	const lastParsed = replyOpen && lastBuddy?.reply ? parseDjReply(lastBuddy.reply) : null;
 	const showYou = pending && pending.text && !(lines.length && lines[lines.length - 1].who === "you" && lines[lines.length - 1].text === pending.text);
 	const remember = lastParsed?.remember && lastParsed.remember !== dismissedRemember ? lastParsed.remember : "";
 	const openQuestion = lastParsed?.question ?? "";
-	const canSend = !steering && (pending ? !pending.stopped : !busy);
+	const canSend = !steering && (pending ? !pending.stopped && !pending.bot : !busy);
 	const recordKey = `${tab}|${lines.length}|${activityKey(slot)}|${status?.phase ?? ""}|${openQuestion}|${queue.length}|${!!approval}`;
 	const toEnd = (el) => {
 		if (typeof el.scrollTo === "function") el.scrollTo({
@@ -9164,6 +9485,40 @@ function MoodMusicPage() {
 		setAtBottom(true);
 		if (recordRef.current) toEnd(recordRef.current);
 	};
+	const botState = botInfo?.state;
+	const botCard = botState === "not_approved" || botState === "none" || botState === "ready" ? /* @__PURE__ */ jsxs("section", {
+		className: "rounded-2xl border border-[var(--border)] px-3 py-2",
+		style: CARD_STYLE,
+		"aria-label": t("bot.title"),
+		"data-testid": `mood-bot-${botState}`,
+		children: [
+			/* @__PURE__ */ jsxs("p", {
+				className: "flex items-start gap-1.5 text-xs text-[var(--muted)]",
+				children: [/* @__PURE__ */ jsx(Bot, {
+					size: 13,
+					"aria-hidden": "true",
+					className: "mt-[1px] shrink-0"
+				}), /* @__PURE__ */ jsx("span", { children: botState === "ready" ? t("bot.ready", { name: botInfo?.name || t("bot.title") }) : botState === "none" ? botError ? t("bot.make_failed", { code: botError }) : t("bot.none") : t("bot.approve") })]
+			}),
+			botState === "none" && /* @__PURE__ */ jsx("div", {
+				className: "mt-2",
+				children: /* @__PURE__ */ jsx(Btn, {
+					primary: true,
+					onClick: makeBot,
+					disabled: makingBot,
+					"data-testid": "mood-bot-make-button",
+					children: t("bot.make")
+				})
+			}),
+			botState === "not_approved" && /* @__PURE__ */ jsx("div", {
+				className: "mt-2",
+				children: /* @__PURE__ */ jsx(Btn, {
+					onClick: () => navigate("/apps/detail/mood-music"),
+					children: t("bot.approve_button")
+				})
+			})
+		]
+	}) : null;
 	const unready = browserMode ? null : /* @__PURE__ */ jsx(Banner, {
 		testId: "mood-browser-unready",
 		title: t("browser.unready_title"),
@@ -9307,6 +9662,7 @@ function MoodMusicPage() {
 											})
 										]
 									}),
+									botCard,
 									/* @__PURE__ */ jsxs("section", {
 										className: "mm-record-card relative flex min-h-0 flex-col rounded-2xl border border-[var(--border)]",
 										style: CARD_STYLE,
@@ -9364,10 +9720,21 @@ function MoodMusicPage() {
 																}),
 																/* @__PURE__ */ jsxs("p", {
 																	className: "mt-1.5 text-sm text-[var(--text)]",
-																	children: [/* @__PURE__ */ jsx("span", {
-																		className: "mr-1 font-semibold text-[var(--accent)]",
-																		children: t("chat.buddy")
-																	}), line.text]
+																	children: [
+																		/* @__PURE__ */ jsx("span", {
+																			className: "mr-1 font-semibold text-[var(--accent)]",
+																			children: t("chat.buddy")
+																		}),
+																		line.bot && /* @__PURE__ */ jsxs("span", {
+																			className: "mr-1.5 inline-flex items-center gap-0.5 rounded-full border border-[var(--border)] px-1.5 align-[1px] text-[10px] leading-4 text-[var(--muted)]",
+																			"data-testid": "mood-bot-mark",
+																			children: [/* @__PURE__ */ jsx(Bot, {
+																				size: 10,
+																				"aria-hidden": "true"
+																			}), t("bot.mark")]
+																		}),
+																		line.text
+																	]
 																}),
 																line === lastBuddy && line.reply && replySource(line.reply) === state?.last_source && queue.length > 0 && /* @__PURE__ */ jsx("div", {
 																	className: "mt-2 grid gap-2",
@@ -9389,7 +9756,7 @@ function MoodMusicPage() {
 															className: "mm-row self-end max-w-[85%] rounded-2xl bg-[var(--accent-subtle)] px-3 py-1.5 text-sm text-[var(--text)]",
 															children: [pending.steered && steeredMark, pending.text]
 														}),
-														status && /* @__PURE__ */ jsx(BuddySteps, {
+														status && !botTurn && /* @__PURE__ */ jsx(BuddySteps, {
 															steps: liveSteps(slot),
 															live: true,
 															testId: "mood-live-steps"
@@ -9402,7 +9769,7 @@ function MoodMusicPage() {
 																size: 13,
 																"aria-hidden": "true",
 																className: reduceMotion ? "" : "animate-pulse"
-															}), statusText(status)]
+															}), botTurn ? t("bot.picking") : statusText(status)]
 														}),
 														openQuestion && /* @__PURE__ */ jsxs("div", {
 															className: "mm-row rounded-2xl border border-[var(--accent)] px-3 py-2",

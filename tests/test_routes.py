@@ -295,6 +295,11 @@ ROUTES = [
     ("DELETE", f"/profile/lines/{'0' * 32}", None, "delete_profile_line"),
     ("DELETE", "/profile", None, "delete_profile"),
     ("POST", "/profile/run", None, "run_profile"),
+    ("GET", "/bot", None, "read_bot"),
+    ("POST", "/bot", None, "make_bot"),
+    ("POST", "/bot/ask", {"message": "[Mood Music]\nMessage: calm"}, "ask_bot"),
+    ("GET", f"/bot/turns/{'0' * 32}", None, "read_bot_turn"),
+    ("DELETE", f"/bot/turns/{'0' * 32}", None, "stop_bot_turn"),
 ]
 
 
@@ -393,7 +398,8 @@ def test_a_request_with_no_app_claim_is_refused(ctx, method, path, body, op) -> 
 @pytest.mark.parametrize(("method", "path", "body", "op"), ROUTES)
 def test_an_app_token_keeps_its_grant(ctx, method, path, body, op) -> None:
     status, _ = _call(ctx, method, path, body, user="app:mood-music", app="mood-music")
-    assert status in (200, 201, 400, 404)
+    # 409: the Bot routes on a host with no Bot for the app.
+    assert status in (200, 201, 400, 404, 409)
     assert ctx.owner_checks == []
 
 

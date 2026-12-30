@@ -1,6 +1,6 @@
 {
   "name": "mood-music",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "displayName": "Mood Music",
   "description": "Tell it how you feel, or name a song that moved you. A DJ agent finds songs with the same feeling and plays them on YouTube or bilibili in Kiro Crew's browser. Like or skip, and the next picks follow.",
   "author": "iamwhatever",
@@ -103,11 +103,13 @@
     ],
     "browser": [
       "view"
-    ]
+    ],
+    "members": true
   },
   "agents": [
     "agents/dj.json",
-    "agents/taste.json"
+    "agents/taste.json",
+    "agents/picks.json"
   ],
   "skills": [
     "skills/mood-music"
@@ -136,7 +138,8 @@
     "To keep playing with the page closed, Kiro Crew needs background song ends for apps (KiroCrew#40261). Without it, continuous play works while the page is open.",
     "To see and change the buddy's sites in the app's Sites tab, Kiro Crew needs owner site edits (KiroCrew#40727). On an older Kiro Crew the tab says to update, and the buddy keeps to the default sites you approved on the app's page.",
     "Spotify, Amazon Music and Apple Music play full songs only when you are signed in there in Kiro Crew's browser, mostly on a paid plan, and only in a browser that plays protected content (your own Chrome; Kiro's own Chromium may not). The buddy never signs in or pays: it stops and tells you. SoundCloud and the YouTube and bilibili pages play signed out.",
-    "Optional: the page can press play on YouTube and bilibili, and Skip ad on YouTube, itself, with no buddy turn (browser recipes, Kiro Crew App Kit level 15, KiroCrew#41783). Turn on App browser access in Feature Previews, approve the recipes on the app's page, and turn on \"youtube_skip_ad runs by itself while media plays\" there. Without them the buddy presses play as before, and no ad is skipped for you."
+    "Optional: the page can press play on YouTube and bilibili, and Skip ad on YouTube, itself, with no buddy turn (browser recipes, Kiro Crew App Kit level 15, KiroCrew#41783). Turn on App browser access in Feature Previews, approve the recipes on the app's page, and turn on \"youtube_skip_ad runs by itself while media plays\" there. Without them the buddy presses play as before, and no ad is skipped for you.",
+    "Optional: picks can come from a DJ Bot of your own (App Kit level 63, Kiro Crew's Bots for apps). Approve \"Bots\" on the app's page, then press Make a Bot on the Mood Music page. The Bot only picks songs, with web search and web fetch: no browser, shell or files. Songs still play through the app's own chat. Use the Bot from the Mood Music page; its own chat has none of the app's data. Without it, or on an older Kiro Crew, the app's own chat picks as before."
   ],
   "screenshots": [
     "assets/screenshot-main.png"
