@@ -50,6 +50,9 @@ NEAR_FULL = 0.9
 TASTE_KINDS = ("liked", "skipped", "dislike")
 #: Fold once this many new liked / skipped / dislike items came in since the last fold.
 FOLD_EVERY = 20
+#: The first fold, while there is no profile yet, comes this much sooner: a new
+#: listener gets a profile after a handful of reactions instead of twenty.
+FOLD_FIRST = 5
 #: A fold that started this long ago and never finished is given up (the gateway stopped).
 FOLD_TIMEOUT = 10 * 60
 #: Per side ("likes", "dislikes"): lines the model writes, and lines in all.
@@ -58,8 +61,22 @@ PROFILE_MAX_LINES = 12
 PROFILE_LINE_CHARS = 120
 PROFILE_MAX_SOURCES = 5
 PROFILE_SIDES = ("likes", "dislikes")
-#: After a fold, this many newest app-recorded songs of each folded kind stay as examples.
-KEEP_RECENT = 5
+#: After a fold, this many newest app-recorded songs of each folded kind stay as
+#: examples. As many as a request names (``SUMMARY_LIMITS`` liked), so a fold never
+#: leaves the request with fewer examples than it can carry.
+KEEP_RECENT = 20
+#: Implicit feedback. A song that played to its end after at least
+#: :data:`SOFT_LIKE_MIN_S` counts as a soft like. A song another one replaced in the
+#: tab within :data:`SOFT_SKIP_S` of its start counts as a soft skip: the window is
+#: about 30 s of listening plus the buddy's turn to open the next song, since the
+#: next song's start is recorded once that turn played it. Neither ever overrides
+#: the person's own Like or Skip, or a verdict memory already holds for the song.
+SOFT_LIKE_MIN_S = 60
+SOFT_SKIP_S = 90
+#: The counters behind the "how well do the picks fit" measure (``stats`` in the snapshot).
+STAT_COUNTS = ("queued", "liked", "skipped", "soft_liked", "soft_skipped",
+               "verify_kept", "verify_dropped", "turns", "elapsed_ms")
+STAT_SUMS = ("credits", "cost_usd")
 #: Songs pruned (or evicted) from memory, kept as title / artist so they are never
 #: picked as new again. Oldest leave first.
 MAX_HEARD = 1000
@@ -129,6 +146,57 @@ def _empty() -> dict[str, Any]:
         "heard": [],
         "plays": [],
         "taste": {"pending": 0, "running_at": 0, "started_pending": 0, "error": ""},
+        # The mood tags of the list that plays now, stamped on a verdict given on it.
+        "queue_moods": [],
+        # How close each liked / skipped item's moods are to the mood asked now
+        # (``near.py``): {"mood", "at", "scores": {item id: 0..1}}, or None.
+        "near": None,
+        "stats": _empty_stats(0),
+    }
+
+
+def _empty_stats(now: float) -> dict[str, Any]:
+    return {"since": now, "last_turn": "", **{k: 0 for k in STAT_COUNTS}, **{k: 0.0 for k in STAT_SUMS}}
+
+
+def _read_near(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, dict) or not isinstance(raw.get("mood"), str) or not isinstance(raw.get("scores"), dict):
+        return None
+    at = raw.get("at")
+    scores = {k: float(v) for k, v in raw["scores"].items()
+              if isinstance(k, str) and isinstance(v, (int, float)) and not isinstance(v, bool) and -1 <= v <= 1}
+    return {"mood": raw["mood"][:200], "at": at if isinstance(at, (int, float)) and not isinstance(at, bool) else 0,
+            "scores": scores}
+
+
+def _read_stats(raw: Any) -> dict[str, Any]:
+    out = _empty_stats(0)
+    if not isinstance(raw, dict):
+        return out
+    for key in ("since", *STAT_COUNTS, *STAT_SUMS):
+        value = raw.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+            out[key] = value
+    if isinstance(raw.get("last_turn"), str):
+        out["last_turn"] = raw["last_turn"][:80]
+    return out
+
+
+def _rates(stats: dict[str, Any]) -> dict[str, float | None]:
+    """The measure, worked out from the counters; ``None`` where nothing was counted yet."""
+    def share(part: float, whole: float) -> float | None:
+        return round(part / whole, 3) if whole else None
+
+    queued = stats["queued"]
+    checked = stats["verify_kept"] + stats["verify_dropped"]
+    turns = stats["turns"]
+    return {
+        "like_rate": share(stats["liked"], queued),
+        "skip_rate": share(stats["skipped"], queued),
+        "soft_like_rate": share(stats["soft_liked"], queued),
+        "soft_skip_rate": share(stats["soft_skipped"], queued),
+        "keep_rate": share(stats["verify_kept"], checked),
+        "credits_per_turn": round(stats["credits"] / turns, 4) if turns else None,
     }
 
 
@@ -168,6 +236,33 @@ def _room(memory: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
         if m.get("origin") == "user" or m.get("pinned"):
             r["own"] += 1
     return room
+
+
+def _fold_every(state: dict[str, Any]) -> int:
+    """New items a fold waits for: :data:`FOLD_FIRST` before the first profile."""
+    return FOLD_EVERY if state.get("profile") else FOLD_FIRST
+
+
+def _near_of(item: dict[str, Any], near: dict[str, Any] | None) -> dict[str, float]:
+    """``{"near": score}`` for a liked / skipped item when the mood asked now has scores.
+
+    An item recorded after the scores were worked out was given under that very
+    mood, so it is as near as can be.
+    """
+    if not near or item.get("kind") not in ("liked", "skipped"):
+        return {}
+    score = near["scores"].get(str(item.get("id")))
+    if score is None and float(item.get("created_at") or 0) >= float(near["at"] or 0):
+        score = 1.0
+    return {} if score is None else {"near": score}
+
+
+def _bump(state: dict[str, Any], now: float, **counts: float) -> None:
+    stats = state["stats"]
+    if not stats.get("since"):
+        stats["since"] = now
+    for key, n in counts.items():
+        stats[key] = stats.get(key, 0) + n
 
 
 def _fold_running(taste: dict[str, Any], now: float) -> bool:
@@ -312,6 +407,11 @@ class MoodStore:
                 state["taste"][key] = taste[key]
         if isinstance(taste.get("error"), str):
             state["taste"]["error"] = taste["error"][:40]
+        moods = data.get("queue_moods")
+        if isinstance(moods, list):
+            state["queue_moods"] = [m[:40] for m in moods if isinstance(m, str)][:8]
+        state["near"] = _read_near(data.get("near"))
+        state["stats"] = _read_stats(data.get("stats")) if "stats" in data else _empty_stats(self._now())
         if not isinstance(data.get("memory"), list):
             # A file from before memory: its likes and skips become memory items.
             for f in reversed(state["feedback"]):
@@ -348,16 +448,19 @@ class MoodStore:
             state = self._read()
         now = self._now()
         state["memory_room"] = _room(state["memory"])
-        state["memory"] = [{**m, "stale": self._stale(m, now)} for m in state["memory"]]
+        near = state["near"]
+        state["memory"] = [{**m, "stale": self._stale(m, now), **_near_of(m, near)} for m in state["memory"]]
         taste = state.pop("taste")
         state["taste_status"] = {
             "pending": int(taste["pending"]),
-            "every": FOLD_EVERY,
+            "every": _fold_every(state),
             "running": _fold_running(taste, now),
             "error": taste["error"],
         }
         state["played"] = _played(state)
-        for private in ("anchors", "continuous_choice", "heard", "plays"):
+        stats = state["stats"]
+        state["stats"] = {**{k: stats[k] for k in ("since", *STAT_COUNTS, *STAT_SUMS)}, **_rates(stats)}
+        for private in ("anchors", "continuous_choice", "heard", "plays", "queue_moods", "near"):
             state.pop(private, None)
         return state
 
@@ -387,15 +490,28 @@ class MoodStore:
 
         A start clears the ending already handled and the pause, so this song's
         own ending wakes the buddy again, a replay of the same song included.
-        A start of a queued song is kept in ``plays`` (once per start).
+        A start of a queued song is kept in ``plays`` (once per start). A song
+        it replaces before it ended (``ended`` on its play, set by any report of
+        its ending), within :data:`SOFT_SKIP_S` of its own start
+        and still in the queue, counts as a soft skip.
         """
         with self._lock:
             state = self._read()
             playback = state["playback"]
             if pick_id is not None:
+                plays = state["plays"]
+                last = plays[0] if plays else None
+                if (
+                    last is not None
+                    and last.get("pick_id") != pick_id
+                    and playback["ended_for"] != last.get("pick_id")
+                    and not last.get("ended")
+                    and self._now() - float(last.get("at") or 0) < SOFT_SKIP_S
+                    and any(p.get("id") == last.get("pick_id") for p in state["queue"])
+                ):
+                    self._soft(state, "skipped", last)
                 playback.update(pick_id=pick_id, ended_for="", paused=False)
                 song = next((p for p in state["queue"] if p.get("id") == pick_id), None)
-                plays = state["plays"]
                 if song is not None and not (plays and plays[0].get("pick_id") == pick_id):
                     play = {"pick_id": pick_id, "title": str(song.get("title") or ""),
                             "artist": str(song.get("artist") or ""), "at": self._now()}
@@ -411,10 +527,22 @@ class MoodStore:
         Refused with continuous play off, after the person's pause, for a song
         that is not the one in the tab, and for an ending already claimed. The
         first claim records it, so the page and the backend never both wake.
+
+        A first report of this ending marks its play ``ended``, claimed or not
+        (continuous play off refuses the claim), so the next start never takes
+        it for a song changed early; after at least :data:`SOFT_LIKE_MIN_S` it
+        also counts as a soft like.
         """
         with self._lock:
             state = self._read()
             playback = state["playback"]
+            if pick_id and playback["ended_for"] != pick_id and playback["pick_id"] in ("", pick_id):
+                play = next((p for p in state["plays"] if p.get("pick_id") == pick_id), None)
+                if play is not None and not play.get("ended"):
+                    play["ended"] = True
+                    if self._now() - float(play.get("at") or 0) >= SOFT_LIKE_MIN_S:
+                        self._soft(state, "liked", play)
+                    self._write(state)
             if (
                 not pick_id
                 or not state["settings"].get("continuous", True)
@@ -458,8 +586,13 @@ class MoodStore:
         artist: str = "",
         origin: str,
         at: float | None = None,
+        soft: bool = False,
     ) -> dict[str, Any]:
-        """Add one item to *state* (or refresh its twin) and return it; may raise MemoryFull."""
+        """Add one item to *state* (or refresh its twin) and return it; may raise MemoryFull.
+
+        *soft*: implicit feedback (played to the end, changed early), kept apart
+        from the person's own presses; a press on the same song makes it plain.
+        """
         now = float(at) if isinstance(at, (int, float)) else self._now()
         key = _song_key(title, artist)
         memory: list[dict[str, Any]] = state["memory"]
@@ -467,6 +600,8 @@ class MoodStore:
         if twin is not None:
             twin["last_used_at"] = now
             twin.pop("superseded_at", None)
+            if not soft:
+                twin.pop("soft", None)
             if origin == "user":
                 twin["origin"] = "user"
             item = twin
@@ -485,6 +620,11 @@ class MoodStore:
                 item.update(title=title, artist=artist)
             else:
                 item["text"] = text
+            if soft:
+                item["soft"] = True
+            if kind in ("liked", "skipped") and state["queue_moods"]:
+                # The feeling it was given under, for picking examples by mood (``near.py``).
+                item["moods"] = list(state["queue_moods"])
             memory.insert(0, item)
         if kind in TASTE_KINDS:
             state["taste"]["pending"] = int(state["taste"]["pending"]) + 1
@@ -558,12 +698,34 @@ class MoodStore:
                 self._write(state)
         return len(hit)
 
-    def _remember_quietly(self, state: dict[str, Any], kind: str, **fields: Any) -> None:
+    def _remember_quietly(self, state: dict[str, Any], kind: str, **fields: Any) -> bool:
         """An app record that may not fit: the person's own items always win."""
         try:
             self._put(state, kind, origin="app", **fields)
         except MemoryFull:
             logger.info("mood music memory: %s is full of the person's own items", kind)
+            return False
+        return True
+
+    def _soft(self, state: dict[str, Any], kind: str, play: dict[str, Any]) -> None:
+        """Implicit feedback on the song of *play*, unless anything firmer is known.
+
+        Nothing when the person pressed Like or Skip on that pick, or when memory
+        already holds a liked, skipped or disliked item for the song (theirs, or
+        an earlier soft one: one song counts once).
+        """
+        title = str(play.get("title") or "")
+        if not title:
+            return
+        pick = next((p for p in state["queue"] if p.get("id") == play.get("pick_id")), None)
+        if pick is not None and pick.get("feedback"):
+            return
+        key = _song_key(title, str(play.get("artist") or ""))
+        if any(_same_item(m, k, "", key) for m in state["memory"] for k in ("liked", "skipped", "dislike")
+               if not m.get("superseded_at")):
+            return
+        if self._remember_quietly(state, kind, title=title, artist=str(play.get("artist") or ""), soft=True):
+            _bump(state, self._now(), **{f"soft_{kind}": 1})
 
     def avoid_lists(self) -> dict[str, list[tuple[str, str]]]:
         """The songs a check drops (``verify.verify_picks`` keywords).
@@ -582,7 +744,8 @@ class MoodStore:
             key = _song_key(m.get("title", ""), m.get("artist", ""))
             if m.get("kind") in ("liked", "known"):
                 out["known"].append(key)
-            elif m.get("kind") == "skipped" and not m.get("superseded_at"):
+            elif m.get("kind") == "skipped" and not m.get("superseded_at") and not m.get("soft"):
+                # A soft skip (changed early) is too weak to bar the song for good.
                 out["skipped"].append(key)
             elif m.get("kind") == "dislike" and m.get("title"):
                 out["skipped"].append(key)
@@ -598,20 +761,92 @@ class MoodStore:
             out["recent"].append(_song_key(str(song.get("title") or ""), str(song.get("artist") or "")))
         return out
 
+    # ── examples by mood (``near.py``) ──
+
+    def near_inputs(self) -> dict[str, list[str]]:
+        """Each fresh liked / skipped item's id and the moods it was given under.
+
+        The moods stamped on the item, else those of the moments whose list held
+        the song (an item recorded before moods were stamped carries none).
+        """
+        with self._lock:
+            state = self._read()
+        now = self._now()
+        by_song: dict[tuple[str, str], list[str]] = {}
+        for moment in state["moments"]:
+            words = "; ".join(str(t) for t in moment.get("tags") or []) or str(moment.get("mood") or "")
+            if not words:
+                continue
+            for song in moment.get("songs") or []:
+                by_song.setdefault(_song_key(str(song.get("title") or ""), str(song.get("artist") or "")), []).append(words)
+        out: dict[str, list[str]] = {}
+        for m in state["memory"]:
+            if m.get("kind") not in ("liked", "skipped") or self._stale(m, now):
+                continue
+            moods = ["; ".join(str(t) for t in m["moods"])] if m.get("moods") else []
+            if not moods:
+                key = _song_key(str(m.get("title") or ""), str(m.get("artist") or ""))
+                from .verify import same_song
+
+                moods = next((v for k, v in by_song.items() if same_song(k, key)), [])
+            if moods:
+                out[str(m.get("id"))] = list(dict.fromkeys(moods))[:5]
+        return out
+
+    def set_near(self, mood: str, scores: dict[str, float] | None) -> None:
+        """Keep the closeness of each item to *mood*; ``None`` forgets it (back to newest first)."""
+        with self._lock:
+            state = self._read()
+            state["near"] = None if scores is None else {
+                "mood": mood[:200], "at": self._now(),
+                "scores": {k: round(max(-1.0, min(1.0, float(v))), 3) for k, v in scores.items()},
+            }
+            self._write(state)
+
+    # ── the measure ──
+
+    def record_verify(self, kept: int, dropped: int) -> None:
+        """One check of a reply's picks: how many it kept and dropped."""
+        with self._lock:
+            state = self._read()
+            _bump(state, self._now(), verify_kept=kept, verify_dropped=dropped)
+            self._write(state)
+            stats = state["stats"]
+        logger.info("mood-music picks: kept %d, dropped %d; %s", kept, dropped, _rates(stats))
+
+    def record_turn(self, turn_id: str, turn_stats: Any) -> bool:
+        """The cost of one buddy turn (its reply row's ``turn_stats``), counted once per *turn_id*."""
+        if not turn_id or not isinstance(turn_stats, dict):
+            return False
+
+        def number(key: str) -> float:
+            v = turn_stats.get(key)
+            return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 1e9 else 0.0
+
+        with self._lock:
+            state = self._read()
+            if state["stats"]["last_turn"] == turn_id:
+                return False
+            state["stats"]["last_turn"] = turn_id[:80]
+            _bump(state, self._now(), turns=1, elapsed_ms=int(number("elapsed_ms")),
+                  credits=number("credits"), cost_usd=number("cost_usd"))
+            self._write(state)
+        return True
+
     # ── the taste profile (``taste.py``) ──
 
     def begin_fold(self, *, force: bool = False) -> list[dict[str, Any]] | None:
         """The liked, skipped and disliked items to fold, and the fold marked running.
 
         ``None`` when a fold runs already, when fewer than :data:`FOLD_EVERY` new
-        items came in (unless *force*, the person's "run again"), or when there is
+        items came in (:data:`FOLD_FIRST` before the first profile) (unless *force*, the person's "run again"), or when there is
         nothing to fold. A skip a later like replaced is left out.
         """
         now = self._now()
         with self._lock:
             state = self._read()
             taste = state["taste"]
-            if _fold_running(taste, now) or (not force and taste["pending"] < FOLD_EVERY):
+            if _fold_running(taste, now) or (not force and taste["pending"] < _fold_every(state)):
                 return None
             items = [m for m in state["memory"]
                      if m.get("kind") in TASTE_KINDS and not m.get("superseded_at")]
@@ -778,6 +1013,9 @@ class MoodStore:
             anchors = [{"title": p["title"], "artist": p.get("artist", ""), "at": now}
                        for p in queue if p.get("tier") == "anchor"]
             state["anchors"] = [*anchors, *state["anchors"]][:MAX_ANCHORS]
+            if mood_tags:
+                state["queue_moods"] = [str(t)[:40] for t in mood_tags][:8]
+            _bump(state, now, queued=len(queue))
             for tag in mood_tags or []:
                 self._remember_quietly(state, "mood", text=tag)
             for moment in state["moments"]:
@@ -801,6 +1039,8 @@ class MoodStore:
             song = {"title": pick.get("title", ""), "artist": pick.get("artist", "")}
             if verdict:
                 self._remember_quietly(state, verdict, **song)
+                if before != verdict:
+                    _bump(state, self._now(), **{verdict: 1})
             elif before in ("liked", "skipped"):
                 key = _song_key(song["title"], song["artist"])
                 state["memory"] = [m for m in state["memory"]

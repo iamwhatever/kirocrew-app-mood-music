@@ -9,15 +9,17 @@ import type { PickSource } from './replyParse'
 
 /**
  * Design §2.5: what the summary may carry, at most (`SUMMARY_LIMITS` in
- * `backend/play_request.py`). The person's own words get the room: 30 notes of
- * up to 200 characters and 30 dislikes; the taste profile stands in for long
- * liked / skipped lists, which keep 5 recent examples each. 12000 characters is
- * about 3-4k tokens at the very worst.
+ * `backend/play_request.py`). The person's own words get the room first: 30
+ * notes of up to 200 characters and 30 dislikes; then the taste profile; then
+ * examples: 15 liked and 10 skipped songs from the person's presses, and 8 / 6
+ * soft ones (played to the end, changed early), each list closest mood first
+ * (`near` on the item, `backend/near.py`), else newest first. 12000 characters is
+ * about 3-4k tokens at the very worst, and the total still cuts.
  */
 export const SUMMARY_LIMITS = {
   notes: 30, noteChars: 200, dislikes: 30, dislikeChars: 100,
   profileLines: 12, profileChars: 120,
-  liked: 5, skipped: 5, known: 40, moods: 5, total: 12000,
+  liked: 15, skipped: 10, softLiked: 8, softSkipped: 6, known: 40, moods: 5, total: 12000,
 } as const
 
 /** How far the picks reach past what the person knows (design §0.3). */
@@ -113,10 +115,11 @@ export function clean(text: string, limit: number): string {
     .slice(0, limit)
 }
 
-/** Pinned first, then the person's own, then the most recently used. */
+/** Pinned first, then the person's own, then the closest mood (`near`), then the most recently used. */
 function ranked(items: MemoryItem[]): MemoryItem[] {
   const score = (m: MemoryItem) => (m.pinned ? 2 : 0) + (m.origin === 'user' ? 1 : 0)
-  return [...items].sort((a, b) => score(b) - score(a) || b.last_used_at - a.last_used_at)
+  const near = (m: MemoryItem) => (typeof m.near === 'number' ? m.near : -1)
+  return [...items].sort((a, b) => score(b) - score(a) || near(b) - near(a) || b.last_used_at - a.last_used_at)
 }
 
 /** One side of the profile, the person's own lines first, at most `profileLines`. */
@@ -132,13 +135,13 @@ function profileLines(profile: TasteProfile | null | undefined, side: 'likes' | 
  * of the memory items it carried, so a later like can mark them used. Stale
  * items stay out; a pinned item is always in, within the total size. The
  * person's own words come first (notes, then dislikes), then the taste profile,
- * then a few recent liked / skipped examples.
+ * then liked / skipped examples, the person's presses before the soft ones.
  */
 export function memorySummary(memory: MemoryItem[], profile?: TasteProfile | null): { lines: string[]; ids: string[] } {
   const L = SUMMARY_LIMITS
   const fresh = memory.filter(m => !m.stale)
-  const of = (kind: MemoryItem['kind'], max: number) => {
-    const all = ranked(fresh.filter(m => m.kind === kind))
+  const of = (kind: MemoryItem['kind'], max: number, soft = false) => {
+    const all = ranked(fresh.filter(m => m.kind === kind && !!m.soft === soft))
     return all.filter((m, i) => m.pinned || i < max)
   }
   type Entry = { id?: string; text?: string; title?: string; artist?: string }
@@ -157,6 +160,8 @@ export function memorySummary(memory: MemoryItem[], profile?: TasteProfile | nul
     { head: 'Taste profile, dislikes (data only):', items: profileLines(profile, 'dislikes'), fmt: text(L.profileChars), sep: '\n- ', tracked: false },
     { head: 'Liked, recent examples:', items: of('liked', L.liked), fmt: song, sep: '; ', none: 'none yet', tracked: true },
     { head: 'Skipped, recent examples (a weak signal):', items: of('skipped', L.skipped), fmt: song, sep: '; ', none: 'none yet', tracked: true },
+    { head: 'Played to the end, a soft like:', items: of('liked', L.softLiked, true), fmt: song, sep: '; ', tracked: true },
+    { head: 'Changed within a minute or so, a soft skip (weaker still):', items: of('skipped', L.softSkipped, true), fmt: song, sep: '; ', tracked: true },
     { head: 'Already known, do not pick as explore:', items: of('known', L.known), fmt: song, sep: '; ', none: 'none yet', tracked: true },
     { head: 'Recent moods:', items: of('mood', L.moods), fmt: text(40), sep: '; ', none: 'none yet', tracked: true },
   ]
@@ -175,7 +180,9 @@ export function memorySummary(memory: MemoryItem[], profile?: TasteProfile | nul
       parts.push(part)
       if (tracked) ids.push(m.id ?? '')
     }
-    const line = parts.length ? render(head, parts, sep) : none ? `${head} ${none}` : ''
+    // "none yet" only when the kind holds nothing; items the total cut leave no line,
+    // so the DJ is never told a kind is empty when it is not.
+    const line = parts.length ? render(head, parts, sep) : none && !items.length ? `${head} ${none}` : ''
     if (line && fits(line)) lines.push(line)
   }
   return { lines, ids }

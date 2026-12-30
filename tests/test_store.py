@@ -39,7 +39,13 @@ def test_an_empty_store_reads_empty(tmp_path: Path) -> None:
         "profile": None,
         "played": [],
         "memory_room": {k: {"count": 0, "cap": cap, "own": 0} for k, cap in store_mod.MEMORY_CAPS.items()},
-        "taste_status": {"pending": 0, "every": store_mod.FOLD_EVERY, "running": False, "error": ""},
+        "taste_status": {"pending": 0, "every": store_mod.FOLD_FIRST, "running": False, "error": ""},
+        "stats": {
+            "since": 0, "queued": 0, "liked": 0, "skipped": 0, "soft_liked": 0, "soft_skipped": 0,
+            "verify_kept": 0, "verify_dropped": 0, "turns": 0, "elapsed_ms": 0, "credits": 0.0, "cost_usd": 0.0,
+            "like_rate": None, "skip_rate": None, "soft_like_rate": None, "soft_skip_rate": None,
+            "keep_rate": None, "credits_per_turn": None,
+        },
     }
 
 

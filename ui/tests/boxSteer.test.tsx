@@ -10,7 +10,7 @@ import type { MoodState, QueuedPick, SlotData, SlotMessage } from '../src/api'
 const mock = vi.hoisted(() => ({
   api: {
     state: vi.fn(), addMoment: vi.fn(), setQueue: vi.fn(), feedback: vi.fn(), verifyPicks: vi.fn(),
-    addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(),
+    addMemory: vi.fn(), updateMemory: vi.fn(), deleteMemory: vi.fn(), clearStale: vi.fn(), markUsed: vi.fn(), near: vi.fn(),
     openSlot: vi.fn(), getSlot: vi.fn(), ask: vi.fn(), steer: vi.fn(), cancelQueued: vi.fn(), approve: vi.fn(), stop: vi.fn(),
     setSettings: vi.fn(), setPlaySteps: vi.fn(), forgetPlaySteps: vi.fn(), setPlayback: vi.fn(), claimEnded: vi.fn(),
   },

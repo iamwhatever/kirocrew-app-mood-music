@@ -59,6 +59,8 @@ def _item_line(n: int, m: dict[str, Any]) -> str:
     else:
         what = clean(str(m.get("text") or ""), 100)
     mark = " (pinned)" if m.get("pinned") else ""
+    if m.get("soft"):
+        mark += " (played to the end)" if kind == "liked" else " (changed early)"
     return f"{n}. {kind}{mark}: {what}"
 
 
@@ -78,7 +80,9 @@ def build_fold_request(items: list[dict[str, Any]], profile: dict[str, Any] | No
         "Fold the items below into a short taste profile of this person, in two parts: what they like and what they dislike. "
         "Do not use any tool; answer from the items alone.",
         "How much each item counts: liked and dislike are strong signals. A skip is a weak signal: "
-        "they may only not have wanted that song then, so a dislike line needs a dislike or several skips behind it.",
+        "they may only not have wanted that song then, so a dislike line needs a dislike or several skips behind it. "
+        "An item marked (played to the end) or (changed early) is what the person did, not a button they pressed: "
+        "count it weaker than a press of the same kind.",
         f"Each line is one short plain sentence about a pattern (a sound, a mood, a language, an era, a kind of voice), "
         f"at most {PROFILE_LINE_CHARS} characters, in the language the items are mostly in, "
         f"and cites the numbers of the 1 to {PROFILE_MAX_SOURCES} items that show it best.",

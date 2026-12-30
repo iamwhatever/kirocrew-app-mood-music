@@ -554,9 +554,13 @@ export default function MoodMusicPage() {
     // A box message keeps its moment only once its picks land (a command is no moment).
     momentRef.current = ''
     void run(async () => {
-      const { ids } = memorySummary(state?.memory ?? [])
+      // Examples from the moods closest to these words; the state the page has when that fails.
+      const fresh = kind === 'answer' ? null : await moodApi.near(words)
+      if (fresh) setState(fresh)
+      const asked = fresh ?? state
+      const { ids } = memorySummary(asked?.memory ?? [], asked?.profile)
       const nowPlaying = current ? { title: current.title, artist: current.artist } : null
-      await ask(buildRequest({ kind, text: words, state, explore, stayOnly, nowPlaying }), words, ids, undefined, kind === 'say')
+      await ask(buildRequest({ kind, text: words, state: asked, explore, stayOnly, nowPlaying }), words, ids, undefined, kind === 'say')
     })
   }
 

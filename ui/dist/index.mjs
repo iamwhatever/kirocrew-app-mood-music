@@ -4629,6 +4629,12 @@ function createMoodApi(api) {
 		deleteMemory: (id) => api.del(`${BASE}/memory/${encodeURIComponent(id)}`),
 		clearStale: () => api.post(`${BASE}/memory/clear-stale`),
 		markUsed: (ids) => api.post(`${BASE}/memory/used`, { ids }),
+		/**
+		* Order the liked / skipped examples by closeness to *mood* (the backend's
+		* embedder), and answer the state after it. Null when it failed or took
+		* longer than *waitMs*: the request then goes with the state the page has.
+		*/
+		near: (mood, waitMs = 3500) => Promise.race([api.post(`${BASE}/near`, { mood: mood.slice(0, 200) }).catch(() => null), new Promise((resolve) => setTimeout(() => resolve(null), waitMs))]),
 		/** The person's own words for one profile line: theirs now, never folded over. */
 		editProfileLine: (id, text) => api.put(`${BASE}/profile/lines/${encodeURIComponent(id)}`, { text }),
 		deleteProfileLine: (id) => api.del(`${BASE}/profile/lines/${encodeURIComponent(id)}`),
@@ -6691,10 +6697,12 @@ function PlaylistsTab({ api, state, busy, onPlay }) {
 // src/request.prompt.ts
 /**
 * Design §2.5: what the summary may carry, at most (`SUMMARY_LIMITS` in
-* `backend/play_request.py`). The person's own words get the room: 30 notes of
-* up to 200 characters and 30 dislikes; the taste profile stands in for long
-* liked / skipped lists, which keep 5 recent examples each. 12000 characters is
-* about 3-4k tokens at the very worst.
+* `backend/play_request.py`). The person's own words get the room first: 30
+* notes of up to 200 characters and 30 dislikes; then the taste profile; then
+* examples: 15 liked and 10 skipped songs from the person's presses, and 8 / 6
+* soft ones (played to the end, changed early), each list closest mood first
+* (`near` on the item, `backend/near.py`), else newest first. 12000 characters is
+* about 3-4k tokens at the very worst, and the total still cuts.
 */
 var SUMMARY_LIMITS = {
 	notes: 30,
@@ -6703,8 +6711,10 @@ var SUMMARY_LIMITS = {
 	dislikeChars: 100,
 	profileLines: 12,
 	profileChars: 120,
-	liked: 5,
-	skipped: 5,
+	liked: 15,
+	skipped: 10,
+	softLiked: 8,
+	softSkipped: 6,
 	known: 40,
 	moods: 5,
 	total: 12e3
@@ -6792,10 +6802,11 @@ function messageLines(state, now) {
 function clean(text, limit) {
 	return text.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/`+/g, "'").replace(/\[/g, "(").replace(/\]/g, ")").replace(/\s+/g, " ").trim().slice(0, limit);
 }
-/** Pinned first, then the person's own, then the most recently used. */
+/** Pinned first, then the person's own, then the closest mood (`near`), then the most recently used. */
 function ranked(items) {
 	const score = (m) => (m.pinned ? 2 : 0) + (m.origin === "user" ? 1 : 0);
-	return [...items].sort((a, b) => score(b) - score(a) || b.last_used_at - a.last_used_at);
+	const near = (m) => typeof m.near === "number" ? m.near : -1;
+	return [...items].sort((a, b) => score(b) - score(a) || near(b) - near(a) || b.last_used_at - a.last_used_at);
 }
 /** One side of the profile, the person's own lines first, at most `profileLines`. */
 function profileLines(profile, side) {
@@ -6808,13 +6819,13 @@ function profileLines(profile, side) {
 * of the memory items it carried, so a later like can mark them used. Stale
 * items stay out; a pinned item is always in, within the total size. The
 * person's own words come first (notes, then dislikes), then the taste profile,
-* then a few recent liked / skipped examples.
+* then liked / skipped examples, the person's presses before the soft ones.
 */
 function memorySummary(memory, profile) {
 	const L = SUMMARY_LIMITS;
 	const fresh = memory.filter((m) => !m.stale);
-	const of = (kind, max) => {
-		return ranked(fresh.filter((m) => m.kind === kind)).filter((m, i) => m.pinned || i < max);
+	const of = (kind, max, soft = false) => {
+		return ranked(fresh.filter((m) => m.kind === kind && !!m.soft === soft)).filter((m, i) => m.pinned || i < max);
 	};
 	const song = (m) => {
 		const title = clean(m.title ?? "", 80);
@@ -6869,6 +6880,20 @@ function memorySummary(memory, profile) {
 			tracked: true
 		},
 		{
+			head: "Played to the end, a soft like:",
+			items: of("liked", L.softLiked, true),
+			fmt: song,
+			sep: "; ",
+			tracked: true
+		},
+		{
+			head: "Changed within a minute or so, a soft skip (weaker still):",
+			items: of("skipped", L.softSkipped, true),
+			fmt: song,
+			sep: "; ",
+			tracked: true
+		},
+		{
 			head: "Already known, do not pick as explore:",
 			items: of("known", L.known),
 			fmt: song,
@@ -6898,7 +6923,7 @@ function memorySummary(memory, profile) {
 			parts.push(part);
 			if (tracked) ids.push(m.id ?? "");
 		}
-		const line = parts.length ? render(head, parts, sep) : none ? `${head} ${none}` : "";
+		const line = parts.length ? render(head, parts, sep) : none && !items.length ? `${head} ${none}` : "";
 		if (line && fits(line)) lines.push(line);
 	}
 	return {
@@ -8403,7 +8428,10 @@ function MoodMusicPage() {
 		sent?.();
 		momentRef.current = "";
 		run(async () => {
-			const { ids } = memorySummary(state?.memory ?? []);
+			const fresh = kind === "answer" ? null : await moodApi.near(words);
+			if (fresh) setState(fresh);
+			const asked = fresh ?? state;
+			const { ids } = memorySummary(asked?.memory ?? [], asked?.profile);
 			const nowPlaying = current ? {
 				title: current.title,
 				artist: current.artist
@@ -8411,7 +8439,7 @@ function MoodMusicPage() {
 			await ask(buildRequest({
 				kind,
 				text: words,
-				state,
+				state: asked,
 				explore,
 				stayOnly,
 				nowPlaying
