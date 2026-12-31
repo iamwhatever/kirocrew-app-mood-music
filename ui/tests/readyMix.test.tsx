@@ -196,6 +196,55 @@ describe('the ready mix on the page', () => {
     expect(api.setQueue).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('mood-ready-mix')).toBeNull()
     expect(window.localStorage.getItem(MIX_DONE_KEY)).toBe(MIX_ID)
+    // The backend hears it too, as on Play, so another browser shows it no more (check-mm2b LOW-2).
+    expect(api.mixSeen).toHaveBeenCalledWith(MIX_ID, true)
+    expect(api.mixDismiss).not.toHaveBeenCalled()
+  })
+
+  it('a changed list that lands from the chat also tells the backend (check-mm2b LOW-2)', async () => {
+    // No Bot turn taken: the change goes to the chat with the mix in the message.
+    api.botAsk.mockResolvedValue(null)
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('mix.calmer') }))
+    await flush()
+    expect(api.ask).toHaveBeenCalledTimes(1)
+    expect(api.ask.mock.calls[0][0]).toContain(MIX_BEFORE.text)
+    const reply = 'Calmer.\n```mood-music\n' + JSON.stringify({ mood_tags: ['calm'], picks: [{ title: 'Quiet', artist: 'A', source: 'youtube' }] }) + '\n```'
+    api.getSlot.mockResolvedValue({ running: false, messages: [{ role: 'user', content: 'x' }, { role: 'assistant', content: reply }] })
+    await flush(POLL_MS)
+    await flush()
+    await flush()
+    expect(api.setQueue).toHaveBeenCalledTimes(1)
+    expect(window.localStorage.getItem(MIX_DONE_KEY)).toBe(MIX_ID)
+    expect(api.mixSeen).toHaveBeenCalledWith(MIX_ID, true)
+  })
+
+  it('"Ask again" after a failed change carries the mix exactly once per request (check-mm2b LOW-1)', async () => {
+    const count = (s: string) => s.split(MIX_BEFORE.text).length - 1
+    api.botAsk.mockResolvedValue(TURN)
+    api.botTurn.mockResolvedValue({ id: TURN, status: 'failed', reason: 'timeout' })
+    api.getSlot.mockResolvedValue({ running: false, messages: [{ role: 'user', content: 'x' }, { role: 'error', content: 'Not signed in to Kiro' }] })
+    await open()
+    // Each round: the Bot turn fails, its chat fallback fails, then "Ask again".
+    fireEvent.click(screen.getByRole('button', { name: t('mix.calmer') }))
+    for (let round = 0; round < 3; round++) {
+      await flush()
+      await flush(POLL_MS)
+      await flush()
+      await flush(POLL_MS)
+      await flush()
+      expect(screen.getByRole('button', { name: t('page.retry') })).toBeInTheDocument()
+      if (round < 2) fireEvent.click(screen.getByRole('button', { name: t('page.retry') }))
+    }
+    const bots = (api.botAsk.mock.calls as unknown as [string, { text: string }[]][])
+      .map(([message, before]) => ({ message, before: before.map(l => l.text).join('\n') }))
+    const chats = (api.ask.mock.calls as unknown as [string][]).map(([message]) => ({ message, before: '' }))
+    expect(bots).toHaveLength(3)
+    expect(chats).toHaveLength(3)
+    for (const r of [...bots, ...chats]) expect(count(r.message) + count(r.before)).toBe(1)
+    // Every resend is the same request as the first.
+    expect(new Set(bots.map(b => b.message)).size).toBe(1)
+    expect(new Set(chats.map(c => c.message)).size).toBe(1)
   })
 
   it('keeps the mix when the change turn fails, and "Ask again" sends it along again', async () => {
