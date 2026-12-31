@@ -376,6 +376,9 @@ async def run_turn(ctx: Any, member_id: str, prompt: str, turn_id: str) -> tuple
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # noqa: BLE001 - TurnRefused or an engine error
+        # The one engine refusal a person can act on, named plainly; the rest by type.
+        if "not signed in" in str(exc).lower():
+            return None, "not_signed_in"
         return None, type(exc).__name__
     if not str(reply or "").strip():
         return None, "empty"

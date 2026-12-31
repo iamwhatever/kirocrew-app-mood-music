@@ -157,7 +157,8 @@ class MixStore:
         if not mixes:
             return None
         newest = mixes[-1]
-        if newest.get("dismissed_at") or self._now() - float(newest.get("made_at") or 0) > READY_FOR_S:
+        # Played (on any browser) or skipped: it is done with.
+        if newest.get("dismissed_at") or newest.get("played_at") or self._now() - float(newest.get("made_at") or 0) > READY_FOR_S:
             return None
         return newest
 
@@ -276,6 +277,8 @@ async def make_mix(ctx: Any, *, kind: str, slot: str, at: datetime) -> tuple[dic
     credits = bot.credits_of(reply)
     text = str(reply)
     parsed = parse_reply(text)
+    if parsed is None:
+        return None, "bad_reply", credits
     picks = [{k: v for k, v in p.items() if k != "unverified"} for p in (parsed or {}).get("picks") or []]
     if not picks:
         return None, "no_picks", credits
