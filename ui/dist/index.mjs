@@ -1,7 +1,7 @@
 import * as sdk from "@kirocrew/app-sdk";
 import { activeLocale, fmtDateTime, useAppApi, useChatLauncher, useLanguageGeneration, useNavigate } from "@kirocrew/app-sdk";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowDownUp, Bot, Brain, Check, ChevronRight, CornerDownRight, ExternalLink, Eye, FileText, Globe, Headphones, Heart, Hourglass, Keyboard, ListMusic, MessageCircleQuestion, MessageSquare, MonitorPlay, MousePointerClick, Music, PanelTop, Pause, Pencil, Pin, PinOff, Play, Plus, RefreshCw, Repeat, Save, Search, Send, ShieldCheck, SkipForward, Sparkles, Square, Trash2, TriangleAlert, Undo2, Volume2, Waves, WifiOff, X } from "lucide-react";
+import { ArrowDown, ArrowDownUp, Bot, Brain, CalendarClock, Check, ChevronRight, CornerDownRight, ExternalLink, Eye, FileText, Globe, Headphones, Heart, Hourglass, Keyboard, ListMusic, MessageCircleQuestion, MessageSquare, MonitorPlay, MousePointerClick, Music, PanelTop, Pause, Pencil, Pin, PinOff, Play, Plus, RefreshCw, Repeat, Save, Search, Send, ShieldCheck, SkipForward, Sparkles, Square, Trash2, TriangleAlert, Undo2, Volume2, Waves, WifiOff, X } from "lucide-react";
 import { Btn, EmptyState, ErrorNotice, PageHeader, SegmentedControl } from "@kirocrew/app-sdk/ui";
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
 // src/i18n.ts
@@ -388,7 +388,7 @@ var CATALOGS = {
 			"changing": "মিক্স বদলাচ্ছে…"
 		},
 		schedule: {
-			"open": "সময়সূচি",
+			"open": "তৈরি মিক্সের সময়সূচি",
 			"close": "সময়সূচি লুকান",
 			"switch": "তৈরি মিক্স",
 			"off_body": "আপনার DJ Bot আপনার বাছা সময়ে একটি ছোট তালিকা তৈরি রাখে। এটি নিজে কখনো বাজায় না।",
@@ -417,12 +417,25 @@ var CATALOGS = {
 			"no_mix": "এখন কোনো মিক্স তৈরি নেই।",
 			"refused_no_bot": "আগে একটি DJ Bot বানান।",
 			"failed": "সময়সূচি বদলানো গেল না। আবার চেষ্টা করুন।",
-			"paused_unopened": "আমি তৈরি মিক্স থামিয়েছি: টানা ৩ দিন কেউ খোলেনি। আবার চালু করবেন?",
-			"paused_failed": "আমি তৈরি মিক্স থামিয়েছি: শেষ ৩ বার তৈরি করা যায়নি। আবার চালু করবেন?",
+			"paused_unopened": "আমি সময়সূচি থামিয়েছি: টানা ৩ দিন কেউ মিক্স খোলেনি।",
+			"paused_failed": "আমি সময়সূচি থামিয়েছি: শেষ ৩ বারের চেষ্টা কাজ করেনি।",
 			"resume": "আবার চালু করুন",
 			"invite": "প্রতি সন্ধ্যায় একটি মিক্স তৈরি থাকুক?",
 			"invite_yes": "সময়সূচি চালু করুন",
-			"invite_no": "না, ধন্যবাদ"
+			"invite_no": "না, ধন্যবাদ",
+			"state_on": "চালু",
+			"state_off": "বন্ধ",
+			"last_failed_now": "আপনার মিক্স তৈরি হয়নি।",
+			"last_failed_scheduled": "আপনার নির্ধারিত মিক্স তৈরি হয়নি।",
+			"last_stopped": "শেষ মিক্সটি তৈরি হওয়ার আগেই থামানো হয়েছে।",
+			"why_not_signed_in": "Kiro Crew-এ সাইন ইন নেই। সাইন ইন করুন, তারপর \"এখনই একটি বানান\" চাপুন।",
+			"why_timeout": "Bot অনেক সময় নিয়েছে। আবার চেষ্টা করতে \"এখনই একটি বানান\" চাপুন।",
+			"why_no_bot": "DJ Bot নেই বা অনুমোদিত নয়। Bot কার্ডটি দেখুন।",
+			"why_no_picks": "এর কোনো গান চালানো যায়নি। আবার চেষ্টা করতে \"এখনই একটি বানান\" চাপুন।",
+			"why_bad_reply": "এর উত্তর পড়া যায়নি। আবার চেষ্টা করতে \"এখনই একটি বানান\" চাপুন।",
+			"why_busy": "আপনার সঙ্গী অন্য অনুরোধে ব্যস্ত ছিল। এক মিনিট পরে আবার চেষ্টা করুন।",
+			"why_other": "Kiro Crew-এ সাইন ইন আছে কি না দেখুন, তারপর \"এখনই একটি বানান\" চাপুন।",
+			"one_time_hint": "অন্তত একটি সময় রাখুন। এটি সরাতে আগে অন্য একটি বাছুন।"
 		}
 	},
 	de: {
@@ -793,7 +806,7 @@ var CATALOGS = {
 			"changing": "Mischung wird geändert…"
 		},
 		schedule: {
-			"open": "Zeitplan",
+			"open": "Zeitplan für fertige Mischungen",
 			"close": "Zeitplan ausblenden",
 			"switch": "Fertige Mischungen",
 			"off_body": "Dein DJ Bot stellt zu deinen Zeiten eine kurze Liste bereit. Er spielt nie von selbst.",
@@ -822,12 +835,25 @@ var CATALOGS = {
 			"no_mix": "Gerade ist keine Mischung fertig.",
 			"refused_no_bot": "Mach zuerst einen DJ Bot.",
 			"failed": "Der Zeitplan ließ sich nicht ändern. Versuch es noch einmal.",
-			"paused_unopened": "Ich habe die Mischungen pausiert: 3 Tage lang wurde keine geöffnet. Wieder einschalten?",
-			"paused_failed": "Ich habe die Mischungen pausiert: die letzten 3 Versuche schlugen fehl. Wieder einschalten?",
+			"paused_unopened": "Ich habe den Zeitplan pausiert: 3 Tage lang wurde keine Mischung geöffnet.",
+			"paused_failed": "Ich habe den Zeitplan pausiert: die letzten 3 Versuche haben nicht geklappt.",
 			"resume": "Wieder einschalten",
 			"invite": "Jeden Abend eine fertige Mischung?",
 			"invite_yes": "Zeitplan einschalten",
-			"invite_no": "Nein danke"
+			"invite_no": "Nein danke",
+			"state_on": "An",
+			"state_off": "Aus",
+			"last_failed_now": "Deine Mischung wurde nicht gemacht.",
+			"last_failed_scheduled": "Deine geplante Mischung wurde nicht gemacht.",
+			"last_stopped": "Die letzte Mischung wurde gestoppt, bevor sie fertig war.",
+			"why_not_signed_in": "Kiro Crew ist nicht angemeldet. Melde dich an und drück dann „Jetzt eine machen“.",
+			"why_timeout": "Der Bot hat zu lange gebraucht. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+			"why_no_bot": "Der DJ Bot ist weg oder nicht freigegeben. Sieh dir die Bot-Karte an.",
+			"why_no_picks": "Keiner seiner Songs ließ sich abspielen. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+			"why_bad_reply": "Seine Antwort ließ sich nicht lesen. Drück „Jetzt eine machen“, um es noch einmal zu versuchen.",
+			"why_busy": "Dein Buddy war mit einer anderen Anfrage beschäftigt. Versuch es in einer Minute noch einmal.",
+			"why_other": "Prüf, ob Kiro Crew angemeldet ist, und drück dann „Jetzt eine machen“.",
+			"one_time_hint": "Behalte mindestens eine Zeit. Wähl erst eine andere, dann kannst du diese entfernen."
 		}
 	},
 	en: {
@@ -1198,7 +1224,7 @@ var CATALOGS = {
 			"changing": "Changing your mix…"
 		},
 		schedule: {
-			"open": "Schedule",
+			"open": "Ready mix schedule",
 			"close": "Hide schedule",
 			"switch": "Ready mixes",
 			"off_body": "Your DJ Bot makes a short list at the times you pick. It never plays by itself.",
@@ -1227,12 +1253,25 @@ var CATALOGS = {
 			"no_mix": "No mix ready right now.",
 			"refused_no_bot": "Make a DJ Bot first.",
 			"failed": "Couldn't change the schedule. Try again.",
-			"paused_unopened": "I paused the ready mixes: no mix was opened 3 days in a row. Turn them back on?",
-			"paused_failed": "I paused the ready mixes: the last 3 tries failed. Turn them back on?",
+			"paused_unopened": "I paused the schedule: no mix was opened 3 days in a row.",
+			"paused_failed": "I paused the schedule: the last 3 tries did not work.",
 			"resume": "Turn it back on",
 			"invite": "Want a mix ready each evening?",
 			"invite_yes": "Turn on a schedule",
-			"invite_no": "No thanks"
+			"invite_no": "No thanks",
+			"state_on": "On",
+			"state_off": "Off",
+			"last_failed_now": "Your mix was not made.",
+			"last_failed_scheduled": "Your scheduled mix was not made.",
+			"last_stopped": "The last mix was stopped before it was ready.",
+			"why_not_signed_in": "Kiro Crew is not signed in. Sign in, then press Make one now.",
+			"why_timeout": "The Bot took too long. Press Make one now to try again.",
+			"why_no_bot": "The DJ Bot is gone or not approved. Check the Bot card.",
+			"why_no_picks": "None of its songs could play. Press Make one now to try again.",
+			"why_bad_reply": "Its answer could not be read. Press Make one now to try again.",
+			"why_busy": "Your buddy was busy with another request. Try again in a minute.",
+			"why_other": "Check that Kiro Crew is signed in, then press Make one now.",
+			"one_time_hint": "Keep at least one time. Pick another one to remove this one."
 		}
 	},
 	es: {
@@ -1603,7 +1642,7 @@ var CATALOGS = {
 			"changing": "Cambiando tu mezcla…"
 		},
 		schedule: {
-			"open": "Horario",
+			"open": "Horario de mezclas listas",
 			"close": "Ocultar horario",
 			"switch": "Mezclas listas",
 			"off_body": "Tu DJ Bot prepara una lista corta a las horas que elijas. Nunca reproduce solo.",
@@ -1632,12 +1671,25 @@ var CATALOGS = {
 			"no_mix": "Ahora no hay ninguna mezcla lista.",
 			"refused_no_bot": "Primero crea un DJ Bot.",
 			"failed": "No se pudo cambiar el horario. Inténtalo de nuevo.",
-			"paused_unopened": "Pausé las mezclas: nadie abrió una en 3 días seguidos. ¿Las vuelvo a activar?",
-			"paused_failed": "Pausé las mezclas: los últimos 3 intentos fallaron. ¿Las vuelvo a activar?",
+			"paused_unopened": "Pausé el horario: nadie abrió una mezcla en 3 días seguidos.",
+			"paused_failed": "Pausé el horario: los últimos 3 intentos no funcionaron.",
 			"resume": "Volver a activar",
 			"invite": "¿Quieres una mezcla lista cada tarde?",
 			"invite_yes": "Activar un horario",
-			"invite_no": "No, gracias"
+			"invite_no": "No, gracias",
+			"state_on": "Activado",
+			"state_off": "Desactivado",
+			"last_failed_now": "Tu mezcla no se hizo.",
+			"last_failed_scheduled": "Tu mezcla programada no se hizo.",
+			"last_stopped": "La última mezcla se detuvo antes de estar lista.",
+			"why_not_signed_in": "Kiro Crew no ha iniciado sesión. Inicia sesión y pulsa Hacer una ahora.",
+			"why_timeout": "El Bot tardó demasiado. Pulsa Hacer una ahora para intentarlo de nuevo.",
+			"why_no_bot": "El DJ Bot ya no está o no está aprobado. Mira la tarjeta del Bot.",
+			"why_no_picks": "Ninguna de sus canciones se pudo reproducir. Pulsa Hacer una ahora para intentarlo de nuevo.",
+			"why_bad_reply": "No se pudo leer su respuesta. Pulsa Hacer una ahora para intentarlo de nuevo.",
+			"why_busy": "Tu compañero estaba ocupado con otra petición. Inténtalo en un minuto.",
+			"why_other": "Comprueba que Kiro Crew ha iniciado sesión y pulsa Hacer una ahora.",
+			"one_time_hint": "Deja al menos una hora. Elige otra para poder quitar esta."
 		}
 	},
 	fr: {
@@ -2008,7 +2060,7 @@ var CATALOGS = {
 			"changing": "Changement du mix…"
 		},
 		schedule: {
-			"open": "Horaire",
+			"open": "Horaire des mix prêts",
 			"close": "Masquer l'horaire",
 			"switch": "Mix prêts",
 			"off_body": "Ton DJ Bot prépare une courte liste aux heures que tu choisis. Il ne joue jamais tout seul.",
@@ -2037,12 +2089,25 @@ var CATALOGS = {
 			"no_mix": "Aucun mix prêt pour l'instant.",
 			"refused_no_bot": "Crée d'abord un DJ Bot.",
 			"failed": "Impossible de changer l'horaire. Réessaie.",
-			"paused_unopened": "J'ai mis les mix en pause : aucun n'a été ouvert 3 jours de suite. Les remettre ?",
-			"paused_failed": "J'ai mis les mix en pause : les 3 derniers essais ont échoué. Les remettre ?",
+			"paused_unopened": "J'ai mis l'horaire en pause : aucun mix n'a été ouvert 3 jours de suite.",
+			"paused_failed": "J'ai mis l'horaire en pause : les 3 derniers essais n'ont pas marché.",
 			"resume": "Les remettre",
 			"invite": "Envie d'un mix prêt chaque soir ?",
 			"invite_yes": "Activer un horaire",
-			"invite_no": "Non merci"
+			"invite_no": "Non merci",
+			"state_on": "Activé",
+			"state_off": "Désactivé",
+			"last_failed_now": "Ton mix n'a pas été fait.",
+			"last_failed_scheduled": "Ton mix prévu n'a pas été fait.",
+			"last_stopped": "Le dernier mix a été arrêté avant d'être prêt.",
+			"why_not_signed_in": "Kiro Crew n'est pas connecté. Connecte-toi, puis appuie sur En faire un maintenant.",
+			"why_timeout": "Le Bot a mis trop de temps. Appuie sur En faire un maintenant pour réessayer.",
+			"why_no_bot": "Le DJ Bot n'existe plus ou n'est pas approuvé. Regarde la carte du Bot.",
+			"why_no_picks": "Aucune de ses chansons ne pouvait être lue. Appuie sur En faire un maintenant pour réessayer.",
+			"why_bad_reply": "Sa réponse n'a pas pu être lue. Appuie sur En faire un maintenant pour réessayer.",
+			"why_busy": "Ton compagnon était occupé par une autre demande. Réessaie dans une minute.",
+			"why_other": "Vérifie que Kiro Crew est connecté, puis appuie sur En faire un maintenant.",
+			"one_time_hint": "Garde au moins une heure. Choisis-en une autre pour retirer celle-ci."
 		}
 	},
 	hi: {
@@ -2413,7 +2478,7 @@ var CATALOGS = {
 			"changing": "मिक्स बदल रहा है…"
 		},
 		schedule: {
-			"open": "समय-सारणी",
+			"open": "तैयार मिक्स की समय-सारणी",
 			"close": "समय-सारणी छिपाएँ",
 			"switch": "तैयार मिक्स",
 			"off_body": "आपका DJ Bot आपके चुने समय पर छोटी सूची तैयार करता है। यह खुद कभी नहीं बजाता।",
@@ -2442,12 +2507,25 @@ var CATALOGS = {
 			"no_mix": "अभी कोई मिक्स तैयार नहीं।",
 			"refused_no_bot": "पहले एक DJ Bot बनाएँ।",
 			"failed": "समय-सारणी नहीं बदली। फिर कोशिश करें।",
-			"paused_unopened": "मैंने तैयार मिक्स रोक दिए: लगातार 3 दिन कोई नहीं खुला। फिर से चालू करें?",
-			"paused_failed": "मैंने तैयार मिक्स रोक दिए: पिछली 3 कोशिशें नाकाम रहीं। फिर से चालू करें?",
+			"paused_unopened": "मैंने समय-सारणी रोक दी: लगातार 3 दिन कोई मिक्स नहीं खुला।",
+			"paused_failed": "मैंने समय-सारणी रोक दी: पिछली 3 कोशिशें काम नहीं आईं।",
 			"resume": "फिर से चालू करें",
 			"invite": "क्या हर शाम एक मिक्स तैयार रहे?",
 			"invite_yes": "समय-सारणी चालू करें",
-			"invite_no": "नहीं, धन्यवाद"
+			"invite_no": "नहीं, धन्यवाद",
+			"state_on": "चालू",
+			"state_off": "बंद",
+			"last_failed_now": "आपका मिक्स नहीं बना।",
+			"last_failed_scheduled": "आपका तय मिक्स नहीं बना।",
+			"last_stopped": "पिछला मिक्स तैयार होने से पहले रोक दिया गया।",
+			"why_not_signed_in": "Kiro Crew में साइन इन नहीं है। साइन इन करें, फिर \"अभी एक बनाएँ\" दबाएँ।",
+			"why_timeout": "Bot ने बहुत देर लगाई। फिर कोशिश के लिए \"अभी एक बनाएँ\" दबाएँ।",
+			"why_no_bot": "DJ Bot नहीं है या मंज़ूर नहीं है। Bot कार्ड देखें।",
+			"why_no_picks": "इसका कोई गाना नहीं चल सका। फिर कोशिश के लिए \"अभी एक बनाएँ\" दबाएँ।",
+			"why_bad_reply": "इसका जवाब पढ़ा नहीं जा सका। फिर कोशिश के लिए \"अभी एक बनाएँ\" दबाएँ।",
+			"why_busy": "आपका साथी किसी और अनुरोध में व्यस्त था। एक मिनट बाद फिर कोशिश करें।",
+			"why_other": "देखें कि Kiro Crew में साइन इन है, फिर \"अभी एक बनाएँ\" दबाएँ।",
+			"one_time_hint": "कम से कम एक समय रखें। इसे हटाने के लिए पहले कोई दूसरा चुनें।"
 		}
 	},
 	it: {
@@ -2818,7 +2896,7 @@ var CATALOGS = {
 			"changing": "Sto cambiando il mix…"
 		},
 		schedule: {
-			"open": "Orario",
+			"open": "Orario dei mix pronti",
 			"close": "Nascondi orario",
 			"switch": "Mix pronti",
 			"off_body": "Il tuo DJ Bot prepara una breve lista agli orari che scegli. Non suona mai da solo.",
@@ -2847,12 +2925,25 @@ var CATALOGS = {
 			"no_mix": "Nessun mix pronto ora.",
 			"refused_no_bot": "Crea prima un DJ Bot.",
 			"failed": "Non sono riuscito a cambiare l'orario. Riprova.",
-			"paused_unopened": "Ho messo in pausa i mix: nessuno è stato aperto per 3 giorni di fila. Li riattivo?",
-			"paused_failed": "Ho messo in pausa i mix: gli ultimi 3 tentativi sono falliti. Li riattivo?",
+			"paused_unopened": "Ho messo in pausa l'orario: nessun mix è stato aperto per 3 giorni di fila.",
+			"paused_failed": "Ho messo in pausa l'orario: gli ultimi 3 tentativi non sono riusciti.",
 			"resume": "Riattiva",
 			"invite": "Vuoi un mix pronto ogni sera?",
 			"invite_yes": "Attiva un orario",
-			"invite_no": "No, grazie"
+			"invite_no": "No, grazie",
+			"state_on": "Attivo",
+			"state_off": "Spento",
+			"last_failed_now": "Il tuo mix non è stato fatto.",
+			"last_failed_scheduled": "Il tuo mix programmato non è stato fatto.",
+			"last_stopped": "L'ultimo mix è stato fermato prima che fosse pronto.",
+			"why_not_signed_in": "Kiro Crew non ha fatto l'accesso. Accedi, poi premi Fanne uno adesso.",
+			"why_timeout": "Il Bot ci ha messo troppo. Premi Fanne uno adesso per riprovare.",
+			"why_no_bot": "Il DJ Bot non c'è più o non è approvato. Guarda la scheda del Bot.",
+			"why_no_picks": "Nessuna delle sue canzoni si poteva riprodurre. Premi Fanne uno adesso per riprovare.",
+			"why_bad_reply": "Non sono riuscito a leggere la sua risposta. Premi Fanne uno adesso per riprovare.",
+			"why_busy": "Il tuo compagno era occupato con un'altra richiesta. Riprova tra un minuto.",
+			"why_other": "Controlla che Kiro Crew abbia fatto l'accesso, poi premi Fanne uno adesso.",
+			"one_time_hint": "Tieni almeno un orario. Scegline un altro per togliere questo."
 		}
 	},
 	ja: {
@@ -3223,7 +3314,7 @@ var CATALOGS = {
 			"changing": "ミックスを変えています…"
 		},
 		schedule: {
-			"open": "スケジュール",
+			"open": "用意ミックスのスケジュール",
 			"close": "スケジュールを隠す",
 			"switch": "用意ミックス",
 			"off_body": "DJ Bot が選んだ時刻に短いリストを用意します。勝手に再生はしません。",
@@ -3252,12 +3343,25 @@ var CATALOGS = {
 			"no_mix": "いま用意したミックスはありません。",
 			"refused_no_bot": "まず DJ Bot を作ってください。",
 			"failed": "スケジュールを変えられませんでした。もう一度どうぞ。",
-			"paused_unopened": "用意ミックスを止めました：3 日続けて開かれませんでした。もう一度オンにしますか？",
-			"paused_failed": "用意ミックスを止めました：直近 3 回うまく作れませんでした。もう一度オンにしますか？",
+			"paused_unopened": "スケジュールを止めました：3 日続けてミックスが開かれませんでした。",
+			"paused_failed": "スケジュールを止めました：直近 3 回うまくいきませんでした。",
 			"resume": "もう一度オンにする",
 			"invite": "毎晩ミックスを用意しましょうか？",
 			"invite_yes": "スケジュールをオン",
-			"invite_no": "いいえ"
+			"invite_no": "いいえ",
+			"state_on": "オン",
+			"state_off": "オフ",
+			"last_failed_now": "ミックスは作れませんでした。",
+			"last_failed_scheduled": "予定のミックスは作れませんでした。",
+			"last_stopped": "前回のミックスはできる前に止められました。",
+			"why_not_signed_in": "Kiro Crew にサインインしていません。サインインしてから「今すぐ作る」を押してください。",
+			"why_timeout": "Bot に時間がかかりすぎました。「今すぐ作る」でもう一度どうぞ。",
+			"why_no_bot": "DJ Bot がないか、承認されていません。Bot カードを見てください。",
+			"why_no_picks": "再生できる曲がありませんでした。「今すぐ作る」でもう一度どうぞ。",
+			"why_bad_reply": "答えを読めませんでした。「今すぐ作る」でもう一度どうぞ。",
+			"why_busy": "相棒は別の依頼で手が離せませんでした。1 分ほどしてからどうぞ。",
+			"why_other": "Kiro Crew にサインインしているか確かめて、「今すぐ作る」を押してください。",
+			"one_time_hint": "時刻は 1 つ以上必要です。外すには先に別の時刻を選んでください。"
 		}
 	},
 	ko: {
@@ -3628,7 +3732,7 @@ var CATALOGS = {
 			"changing": "믹스를 바꾸는 중…"
 		},
 		schedule: {
-			"open": "일정",
+			"open": "준비된 믹스 일정",
 			"close": "일정 숨기기",
 			"switch": "준비된 믹스",
 			"off_body": "DJ Bot이 고른 시간에 짧은 목록을 준비해요. 혼자 재생하지는 않아요.",
@@ -3657,12 +3761,25 @@ var CATALOGS = {
 			"no_mix": "지금 준비된 믹스가 없어요.",
 			"refused_no_bot": "먼저 DJ Bot을 만드세요.",
 			"failed": "일정을 바꾸지 못했어요. 다시 해 보세요.",
-			"paused_unopened": "준비된 믹스를 멈췄어요: 3일 연속 아무도 열지 않았어요. 다시 켤까요?",
-			"paused_failed": "준비된 믹스를 멈췄어요: 최근 3번 만들지 못했어요. 다시 켤까요?",
+			"paused_unopened": "일정을 멈췄어요: 3일 연속 아무도 믹스를 열지 않았어요.",
+			"paused_failed": "일정을 멈췄어요: 최근 3번 모두 잘 안 됐어요.",
 			"resume": "다시 켜기",
 			"invite": "매일 저녁 믹스를 준비해 둘까요?",
 			"invite_yes": "일정 켜기",
-			"invite_no": "괜찮아요"
+			"invite_no": "괜찮아요",
+			"state_on": "켜짐",
+			"state_off": "꺼짐",
+			"last_failed_now": "믹스를 만들지 못했어요.",
+			"last_failed_scheduled": "예약한 믹스를 만들지 못했어요.",
+			"last_stopped": "지난 믹스는 준비되기 전에 멈췄어요.",
+			"why_not_signed_in": "Kiro Crew에 로그인되어 있지 않아요. 로그인한 뒤 '지금 하나 만들기'를 누르세요.",
+			"why_timeout": "Bot이 너무 오래 걸렸어요. '지금 하나 만들기'로 다시 해 보세요.",
+			"why_no_bot": "DJ Bot이 없거나 승인되지 않았어요. Bot 카드를 확인하세요.",
+			"why_no_picks": "재생할 수 있는 곡이 없었어요. '지금 하나 만들기'로 다시 해 보세요.",
+			"why_bad_reply": "답을 읽지 못했어요. '지금 하나 만들기'로 다시 해 보세요.",
+			"why_busy": "버디가 다른 요청으로 바빴어요. 1분 뒤에 다시 해 보세요.",
+			"why_other": "Kiro Crew에 로그인되어 있는지 확인한 뒤 '지금 하나 만들기'를 누르세요.",
+			"one_time_hint": "시간은 하나 이상 남겨야 해요. 이걸 빼려면 다른 시간을 먼저 고르세요."
 		}
 	},
 	pt: {
@@ -4033,7 +4150,7 @@ var CATALOGS = {
 			"changing": "Mudando sua mixagem…"
 		},
 		schedule: {
-			"open": "Horário",
+			"open": "Horário das mixagens prontas",
 			"close": "Ocultar horário",
 			"switch": "Mixagens prontas",
 			"off_body": "Seu DJ Bot prepara uma lista curta nos horários que você escolher. Ele nunca toca sozinho.",
@@ -4062,12 +4179,25 @@ var CATALOGS = {
 			"no_mix": "Nenhuma mixagem pronta agora.",
 			"refused_no_bot": "Crie um DJ Bot primeiro.",
 			"failed": "Não deu para mudar o horário. Tente de novo.",
-			"paused_unopened": "Pausei as mixagens: ninguém abriu uma por 3 dias seguidos. Ligar de novo?",
-			"paused_failed": "Pausei as mixagens: as últimas 3 tentativas falharam. Ligar de novo?",
+			"paused_unopened": "Pausei o horário: ninguém abriu uma mixagem por 3 dias seguidos.",
+			"paused_failed": "Pausei o horário: as últimas 3 tentativas não deram certo.",
 			"resume": "Ligar de novo",
 			"invite": "Quer uma mixagem pronta toda noite?",
 			"invite_yes": "Ligar um horário",
-			"invite_no": "Não, obrigado"
+			"invite_no": "Não, obrigado",
+			"state_on": "Ligado",
+			"state_off": "Desligado",
+			"last_failed_now": "Sua mixagem não foi feita.",
+			"last_failed_scheduled": "Sua mixagem programada não foi feita.",
+			"last_stopped": "A última mixagem foi parada antes de ficar pronta.",
+			"why_not_signed_in": "O Kiro Crew não está conectado. Entre e depois toque em Fazer uma agora.",
+			"why_timeout": "O Bot demorou demais. Toque em Fazer uma agora para tentar de novo.",
+			"why_no_bot": "O DJ Bot não existe mais ou não foi aprovado. Veja o cartão do Bot.",
+			"why_no_picks": "Nenhuma das músicas dele pôde tocar. Toque em Fazer uma agora para tentar de novo.",
+			"why_bad_reply": "Não deu para ler a resposta dele. Toque em Fazer uma agora para tentar de novo.",
+			"why_busy": "Seu parceiro estava ocupado com outro pedido. Tente de novo em um minuto.",
+			"why_other": "Confira se o Kiro Crew está conectado e toque em Fazer uma agora.",
+			"one_time_hint": "Deixe pelo menos um horário. Escolha outro para remover este."
 		}
 	},
 	ru: {
@@ -4438,7 +4568,7 @@ var CATALOGS = {
 			"changing": "Меняю подборку…"
 		},
 		schedule: {
-			"open": "Расписание",
+			"open": "Расписание готовых подборок",
 			"close": "Скрыть расписание",
 			"switch": "Готовые подборки",
 			"off_body": "Твой DJ Bot готовит короткий список в выбранное время. Сам он ничего не включает.",
@@ -4467,12 +4597,25 @@ var CATALOGS = {
 			"no_mix": "Сейчас готовой подборки нет.",
 			"refused_no_bot": "Сначала сделай DJ Bot.",
 			"failed": "Не удалось изменить расписание. Попробуй ещё раз.",
-			"paused_unopened": "Я поставил подборки на паузу: 3 дня подряд их никто не открыл. Включить снова?",
-			"paused_failed": "Я поставил подборки на паузу: последние 3 попытки не удались. Включить снова?",
+			"paused_unopened": "Я поставил расписание на паузу: 3 дня подряд подборку никто не открыл.",
+			"paused_failed": "Я поставил расписание на паузу: последние 3 попытки не удались.",
 			"resume": "Включить снова",
 			"invite": "Хочешь готовую подборку каждый вечер?",
 			"invite_yes": "Включить расписание",
-			"invite_no": "Нет, спасибо"
+			"invite_no": "Нет, спасибо",
+			"state_on": "Включено",
+			"state_off": "Выключено",
+			"last_failed_now": "Подборка не получилась.",
+			"last_failed_scheduled": "Подборка по расписанию не получилась.",
+			"last_stopped": "Последнюю подборку остановили, пока она не была готова.",
+			"why_not_signed_in": "Kiro Crew не выполнил вход. Войди, потом нажми «Сделать сейчас».",
+			"why_timeout": "Bot думал слишком долго. Нажми «Сделать сейчас», чтобы попробовать снова.",
+			"why_no_bot": "DJ Bot удалён или не одобрен. Посмотри карточку Bot.",
+			"why_no_picks": "Ни одна из его песен не включается. Нажми «Сделать сейчас», чтобы попробовать снова.",
+			"why_bad_reply": "Не удалось прочитать его ответ. Нажми «Сделать сейчас», чтобы попробовать снова.",
+			"why_busy": "Твой помощник был занят другим запросом. Попробуй через минуту.",
+			"why_other": "Проверь, что Kiro Crew выполнил вход, потом нажми «Сделать сейчас».",
+			"one_time_hint": "Оставь хотя бы одно время. Выбери другое, чтобы убрать это."
 		}
 	},
 	"zh-CN": {
@@ -4843,7 +4986,7 @@ var CATALOGS = {
 			"changing": "正在换歌单…"
 		},
 		schedule: {
-			"open": "定时",
+			"open": "定时歌单",
 			"close": "收起定时",
 			"switch": "定时歌单",
 			"off_body": "你的 DJ Bot 会在你选的时间备好一小组歌。它从不自己播放。",
@@ -4872,12 +5015,25 @@ var CATALOGS = {
 			"no_mix": "现在没有备好的歌单。",
 			"refused_no_bot": "请先做一个 DJ Bot。",
 			"failed": "没能改好定时，请再试一次。",
-			"paused_unopened": "我暂停了定时歌单：连续 3 天都没有人打开。要重新打开吗？",
-			"paused_failed": "我暂停了定时歌单：最近 3 次都没做成。要重新打开吗？",
+			"paused_unopened": "我暂停了定时：连续 3 天都没有人打开歌单。",
+			"paused_failed": "我暂停了定时：最近 3 次都没做成。",
 			"resume": "重新打开",
 			"invite": "想每天晚上都有一组备好的歌吗？",
 			"invite_yes": "打开定时",
-			"invite_no": "不用了"
+			"invite_no": "不用了",
+			"state_on": "已打开",
+			"state_off": "已关闭",
+			"last_failed_now": "这次歌单没做成。",
+			"last_failed_scheduled": "定时歌单没做成。",
+			"last_stopped": "上一组歌单在做好之前被停了。",
+			"why_not_signed_in": "Kiro Crew 还没登录。请先登录，再点“现在做一组”。",
+			"why_timeout": "Bot 用时太长。点“现在做一组”再试一次。",
+			"why_no_bot": "DJ Bot 不在了，或还没被批准。请看 Bot 卡片。",
+			"why_no_picks": "它选的歌都放不了。点“现在做一组”再试一次。",
+			"why_bad_reply": "没能读懂它的回答。点“现在做一组”再试一次。",
+			"why_busy": "你的伙伴正在忙别的请求。过一分钟再试。",
+			"why_other": "请确认 Kiro Crew 已登录，再点“现在做一组”。",
+			"one_time_hint": "至少要留一个时间。先选另一个，才能去掉这个。"
 		}
 	}
 };
@@ -5423,6 +5579,20 @@ function grantCause(e) {
 		return null;
 	}
 }
+/** The last run, or null when any part of it cannot be read. */
+function readLast(raw) {
+	if (!raw || typeof raw !== "object") return null;
+	const r = raw;
+	const at = typeof r.at === "string" ? Date.parse(r.at) : NaN;
+	if (r.kind !== "now" && r.kind !== "scheduled" || !Number.isFinite(at)) return null;
+	if (r.outcome !== "made" && r.outcome !== "failed" && r.outcome !== "stopped") return null;
+	return {
+		kind: r.kind,
+		outcome: r.outcome,
+		reason: typeof r.reason === "string" && r.reason ? r.reason.slice(0, 80) : null,
+		at
+	};
+}
 /** The times the panel offers as chips; one more of the person's own fits beside them. */
 var PRESET_TIMES = [
 	"08:00",
@@ -5453,7 +5623,8 @@ function readSchedule(raw) {
 		now: {
 			running: now.running === true,
 			left: Math.max(0, Math.min(5, num(now.left, 5)))
-		}
+		},
+		last: readLast(r.last)
 	};
 }
 /** The ready mix, or null when there is none or it cannot be read. */
@@ -5684,7 +5855,7 @@ function readySince(madeAt, now = Date.now()) {
 		return made.toLocaleTimeString();
 	}
 }
-function ReadyMix({ mix, botName, busy, onPlay, onSkip, onChange }) {
+function ReadyMix({ mix, botName, busy, changing = false, onPlay, onSkip, onChange }) {
 	const [all, setAll] = useState(false);
 	const [why, setWhy] = useState(false);
 	const shown = all ? mix.songs : mix.songs.slice(0, 3);
@@ -5798,6 +5969,12 @@ function ReadyMix({ mix, botName, busy, onPlay, onSkip, onChange }) {
 					className: "mm-press rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--text)] hover:bg-[var(--bg-hover)] disabled:opacity-50",
 					children: t(`mix.${c}`)
 				}, c))]
+			}),
+			changing && /* @__PURE__ */ jsx("p", {
+				role: "status",
+				className: "mt-2 text-xs text-[var(--muted)]",
+				"data-testid": "mood-mix-changing",
+				children: t("mix.changing")
 			})
 		]
 	});
@@ -5870,6 +6047,30 @@ var DAYS = [
 	"weekdays",
 	"weekends"
 ];
+/** Reasons the page has its own words for (mm2-contract.md `last.reason`). */
+var REASONS = [
+	"not_signed_in",
+	"timeout",
+	"no_bot",
+	"no_picks",
+	"bad_reply",
+	"busy"
+];
+/** What to do about a failed run, in plain words; a general line for a reason the page does not know. */
+function reasonHint(reason) {
+	const code = reason && /sign/i.test(reason) ? "not_signed_in" : reason;
+	return t(`schedule.why_${REASONS.includes(code ?? "") ? code : "other"}`);
+}
+/**
+* The line about the newest run when it did not make a mix (check-mm2 MED-1):
+* what happened and what to do. Null when it worked, is older than a day, or
+* a run is going now.
+*/
+function lastNote(last, running, now = Date.now()) {
+	if (!last || running || last.outcome === "made" || now - last.at > 864e5) return null;
+	const head = last.outcome === "stopped" ? t("schedule.last_stopped") : last.kind === "now" ? t("schedule.last_failed_now") : t("schedule.last_failed_scheduled");
+	return last.outcome === "stopped" ? head : `${head} ${reasonHint(last.reason)}`;
+}
 function SchedulePanel({ schedule, hasMix, save, makeNow }) {
 	const [saving, setSaving] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -5906,6 +6107,7 @@ function SchedulePanel({ schedule, hasMix, save, makeNow }) {
 		makeNow().then((r) => setRefused(r), () => setFailed(true)).finally(() => setStarting(false));
 	};
 	const running = starting || schedule.now.running;
+	const note = lastNote(schedule.last, running);
 	const capped = schedule.now.left <= 0;
 	const ownTimes = times.filter((x) => !PRESET_TIMES.includes(x));
 	const chip = (hhmm, removable = false) => {
@@ -5951,15 +6153,22 @@ function SchedulePanel({ schedule, hasMix, save, makeNow }) {
 				role: "status",
 				className: "rounded-xl border border-[var(--accent)] px-3 py-2 text-sm text-[var(--text)]",
 				"data-testid": "mood-schedule-paused",
-				children: [/* @__PURE__ */ jsx("p", { children: t(`schedule.paused_${schedule.paused}`) }), /* @__PURE__ */ jsx("div", {
-					className: "mt-2",
-					children: /* @__PURE__ */ jsx(Btn, {
-						primary: true,
-						onClick: () => toggle(true),
-						disabled: saving,
-						children: t("schedule.resume")
+				children: [
+					/* @__PURE__ */ jsx("p", { children: t(`schedule.paused_${schedule.paused}`) }),
+					schedule.paused === "failed" && /* @__PURE__ */ jsx("p", {
+						className: "mt-1 text-xs",
+						children: reasonHint(schedule.last?.reason ?? null)
+					}),
+					/* @__PURE__ */ jsx("div", {
+						className: "mt-2",
+						children: /* @__PURE__ */ jsx(Btn, {
+							primary: true,
+							onClick: () => toggle(true),
+							disabled: saving,
+							children: t("schedule.resume")
+						})
 					})
-				})]
+				]
 			}),
 			!on && !schedule.paused && /* @__PURE__ */ jsx("p", {
 				className: "text-xs text-[var(--muted)]",
@@ -5977,6 +6186,11 @@ function SchedulePanel({ schedule, hasMix, save, makeNow }) {
 							className: "flex flex-wrap items-center gap-1.5",
 							"data-testid": "mood-schedule-times",
 							children: [PRESET_TIMES.map((x) => chip(x)), ownTimes.map((x) => chip(x, true))]
+						}),
+						times.length === 1 && /* @__PURE__ */ jsx("p", {
+							className: "text-xs text-[var(--muted)]",
+							"data-testid": "mood-schedule-one-time",
+							children: t("schedule.one_time_hint")
 						}),
 						full ? /* @__PURE__ */ jsx("p", {
 							className: "text-xs text-[var(--muted)]",
@@ -6037,6 +6251,12 @@ function SchedulePanel({ schedule, hasMix, save, makeNow }) {
 				className: "text-xs text-[var(--muted)]",
 				"data-testid": "mood-schedule-no-mix",
 				children: t("schedule.no_mix")
+			}),
+			note && !schedule.paused && /* @__PURE__ */ jsx("p", {
+				role: "status",
+				className: "rounded-xl border border-[var(--accent)] px-3 py-2 text-sm text-[var(--text)]",
+				"data-testid": "mood-schedule-last",
+				children: note
 			}),
 			/* @__PURE__ */ jsx("p", {
 				className: "text-xs text-[var(--muted)]",
@@ -9393,6 +9613,8 @@ function saveView(view) {
 var errMessage = (e) => e instanceof Error ? e.message : typeof e === "string" ? e : "";
 /** Poll cadence while a ready mix is being made (Make one now). */
 var MIX_POLL_MS = 3e3;
+/** While the page is visible, read the ready mix and the schedule again this often (check-mm2 LOW-2). */
+var MIX_REFRESH_MS = 6e4;
 /** This browser's memory of the ready mix already played or changed, and of "No thanks" to the schedule line. */
 var MIX_DONE_KEY = "mood-music:mix-done";
 var INVITE_KEY = "mood-music:schedule-invite";
@@ -9572,6 +9794,8 @@ function MoodMusicPage() {
 	const [scheduleOpen, setScheduleOpen] = useState(false);
 	const [inviteHidden, setInviteHidden] = useState(() => readLocal(INVITE_KEY) === "no");
 	const extraBeforeRef = useRef([]);
+	const mixChangeRef = useRef(null);
+	const [changingMix, setChangingMix] = useState("");
 	const [droppedAll, setDroppedAll] = useState(0);
 	const [notice, setNotice] = useState(null);
 	const [dismissedRemember, setDismissedRemember] = useState("");
@@ -9780,6 +10004,7 @@ function MoodMusicPage() {
 			const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => void 0) : void 0;
 			const extra = extraBeforeRef.current;
 			extraBeforeRef.current = [];
+			if (extra.length && mixChangeRef.current) mixChangeRef.current.message = message;
 			const before = [...beforeLines(conversation(withBotTurns(read, bot.turns))), ...extra];
 			const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0);
 			if (id) {
@@ -9797,6 +10022,12 @@ function MoodMusicPage() {
 				setAtBottom(true);
 				return;
 			}
+		}
+		if (extraBeforeRef.current.length) {
+			const extra = extraBeforeRef.current;
+			extraBeforeRef.current = [];
+			message = `${message}\n\n${extra.map((l) => l.text).join("\n")}`;
+			if (mixChangeRef.current) mixChangeRef.current.message = message;
 		}
 		const known = slotRef.current ?? (await moodApi.openSlot()).key;
 		const before = await moodApi.getSlot(known).catch(() => void 0);
@@ -10010,6 +10241,8 @@ function MoodMusicPage() {
 						setError(turn.reason || "unknown");
 						return;
 					}
+					const change = mixChangeRef.current;
+					if (change && change.message === again) extraBeforeRef.current = change.before;
 					run(() => ask(again, pending.text, pending.memoryIds, void 0, pending.say));
 					return;
 				}
@@ -10143,6 +10376,11 @@ function MoodMusicPage() {
 				picks: checked.picks
 			});
 			queueMemoryRef.current = turn.memoryIds;
+			const change = mixChangeRef.current;
+			if (change && change.message === lastAskRef.current) {
+				mixChangeRef.current = null;
+				doneWithMix(change.id);
+			}
 			if (playsOn) setHeld((h) => before ?? h);
 			setState(await moodApi.state());
 			setCurrentId(playsOn ? playing : next[0]?.id ?? null);
@@ -10646,6 +10884,27 @@ function MoodMusicPage() {
 			live = false;
 		};
 	}, [botReady, moodApi]);
+	useEffect(() => {
+		if (!botReady) return;
+		const reread = () => {
+			if (document.visibilityState !== "visible") return;
+			moodApi.readyMix().then(setMix);
+			moodApi.schedule().then((s) => {
+				if (s) setSchedule(s);
+			});
+		};
+		const id = setInterval(reread, MIX_REFRESH_MS);
+		const onVisible = () => {
+			if (document.visibilityState === "visible") reread();
+		};
+		document.addEventListener("visibilitychange", onVisible);
+		window.addEventListener("focus", reread);
+		return () => {
+			clearInterval(id);
+			document.removeEventListener("visibilitychange", onVisible);
+			window.removeEventListener("focus", reread);
+		};
+	}, [botReady, moodApi]);
 	const mixRunning = !!schedule?.now.running;
 	useEffect(() => {
 		if (!mixRunning) return;
@@ -10677,7 +10936,9 @@ function MoodMusicPage() {
 		const m = shownMix;
 		if (!m || busy) return;
 		run(async () => {
-			moodApi.mixSeen(m.id, true);
+			moodApi.mixSeen(m.id, true).then(() => moodApi.schedule()).then((s) => {
+				if (s) setSchedule(s);
+			});
 			const { queue: next } = await moodApi.setQueue({
 				source: `ready-mix:${m.id}`,
 				mood_tags: m.mood_tags,
@@ -10698,23 +10959,34 @@ function MoodMusicPage() {
 		doneWithMix(m.id);
 		moodApi.mixDismiss(m.id).catch(() => void 0);
 	};
-	/** A change chip: one more Bot turn, with the mix as the earlier conversation; its list lands in Up next. */
+	/**
+	* A change chip: one more Bot turn, with the mix as the earlier conversation.
+	* Its list lands in Up next; only then is the mix done, so a failed turn
+	* leaves the card, and "Ask again" sends the mix along again.
+	*/
 	const changeMix = (change) => {
 		const m = shownMix;
 		if (!m || working) return;
-		extraBeforeRef.current = [{
+		const before = [{
 			who: "buddy",
 			text: t("mix.before", { songs: m.songs.map((s) => s.artist ? `${s.title} - ${s.artist}` : s.title).join("; ") })
 		}];
+		extraBeforeRef.current = before;
+		mixChangeRef.current = {
+			id: m.id,
+			before,
+			message: ""
+		};
 		let sent = false;
 		send("say", t(`mix.ask_${change}`), () => {
 			sent = true;
 		});
 		if (!sent) {
 			extraBeforeRef.current = [];
+			mixChangeRef.current = null;
 			return;
 		}
-		doneWithMix(m.id);
+		setChangingMix(m.id);
 	};
 	const saveSchedule = async (patch) => {
 		setSchedule(await moodApi.setSchedule(patch));
@@ -10748,7 +11020,10 @@ function MoodMusicPage() {
 	const retry = () => {
 		const again = lastAskRef.current;
 		if (!again) return;
-		const viaBot = lastViaBotRef.current;
+		const change = mixChangeRef.current;
+		const changing = !!change && change.message === again;
+		if (changing && change) extraBeforeRef.current = change.before;
+		const viaBot = changing || lastViaBotRef.current;
 		run(() => ask(again, lastShownRef.current, [], void 0, void 0, void 0, viaBot));
 	};
 	const stopAndRetry = () => {
@@ -10855,6 +11130,7 @@ function MoodMusicPage() {
 					children: [
 						t(`schedule.paused_${schedule.paused}`),
 						" ",
+						schedule.paused === "failed" && /* @__PURE__ */ jsxs(Fragment, { children: [reasonHint(schedule.last?.reason ?? null), " "] }),
 						/* @__PURE__ */ jsx("button", {
 							type: "button",
 							className: "text-[var(--accent)] hover:underline",
@@ -10882,16 +11158,27 @@ function MoodMusicPage() {
 						})
 					]
 				}),
-				/* @__PURE__ */ jsx("div", {
-					className: "mt-1.5",
-					children: /* @__PURE__ */ jsx("button", {
-						type: "button",
+				!scheduleOpen && !schedule.paused && lastNote(schedule.last, schedule.now.running) && /* @__PURE__ */ jsx("p", {
+					role: "status",
+					className: "mt-1.5 text-xs text-[var(--text)]",
+					"data-testid": "mood-schedule-last-line",
+					children: lastNote(schedule.last, schedule.now.running)
+				}),
+				/* @__PURE__ */ jsxs("div", {
+					className: "mt-2 flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ jsxs(Btn, {
 						"aria-expanded": scheduleOpen,
 						onClick: () => setScheduleOpen((o) => !o),
-						className: "text-xs font-semibold text-[var(--accent)] hover:underline",
 						"data-testid": "mood-schedule-toggle",
-						children: scheduleOpen ? t("schedule.close") : t("schedule.open")
-					})
+						children: [/* @__PURE__ */ jsx(CalendarClock, {
+							size: 13,
+							"aria-hidden": "true"
+						}), scheduleOpen ? t("schedule.close") : t("schedule.open")]
+					}), /* @__PURE__ */ jsx("span", {
+						className: "text-xs text-[var(--muted)]",
+						"data-testid": "mood-schedule-state",
+						children: schedule.on ? t("schedule.state_on") : t("schedule.state_off")
+					})]
 				}),
 				scheduleOpen && /* @__PURE__ */ jsx(SchedulePanel, {
 					schedule,
@@ -11011,6 +11298,7 @@ function MoodMusicPage() {
 										mix: shownMix,
 										botName: botInfo?.name || t("bot.title"),
 										busy: working,
+										changing: !!pending && changingMix === shownMix.id,
 										onPlay: playMix,
 										onSkip: skipMix,
 										onChange: changeMix

@@ -10,7 +10,7 @@ import { Plus, Sparkles, X } from 'lucide-react'
 import { Btn } from '@kirocrew/app-sdk/ui'
 import { activeLocale } from '@kirocrew/app-sdk'
 import { t } from './i18n'
-import { MAKE_NOW_CAP, MAX_TIMES, PRESET_TIMES, type MixRefusal, type Schedule, type ScheduleDays } from './api'
+import { MAKE_NOW_CAP, MAX_TIMES, PRESET_TIMES, type LastRun, type MixRefusal, type Schedule, type ScheduleDays } from './api'
 
 function locale(): string {
   try { return activeLocale() || 'en' } catch { return 'en' }
@@ -54,6 +54,30 @@ export function weekLine(week: Schedule['week']): string {
 }
 
 const DAYS: ScheduleDays[] = ['every', 'weekdays', 'weekends']
+
+/** Reasons the page has its own words for (mm2-contract.md `last.reason`). */
+const REASONS = ['not_signed_in', 'timeout', 'no_bot', 'no_picks', 'bad_reply', 'busy'] as const
+
+/** What to do about a failed run, in plain words; a general line for a reason the page does not know. */
+export function reasonHint(reason: string | null): string {
+  const code = reason && /sign/i.test(reason) ? 'not_signed_in' : reason
+  return t(`schedule.why_${(REASONS as readonly string[]).includes(code ?? '') ? code : 'other'}`)
+}
+
+/** A failed or stopped run shows this long. */
+export const LAST_SHOWN_MS = 24 * 3600_000
+
+/**
+ * The line about the newest run when it did not make a mix (check-mm2 MED-1):
+ * what happened and what to do. Null when it worked, is older than a day, or
+ * a run is going now.
+ */
+export function lastNote(last: LastRun | null, running: boolean, now = Date.now()): string | null {
+  if (!last || running || last.outcome === 'made' || now - last.at > LAST_SHOWN_MS) return null
+  const head = last.outcome === 'stopped' ? t('schedule.last_stopped')
+    : last.kind === 'now' ? t('schedule.last_failed_now') : t('schedule.last_failed_scheduled')
+  return last.outcome === 'stopped' ? head : `${head} ${reasonHint(last.reason)}`
+}
 
 export default function SchedulePanel({ schedule, hasMix, save, makeNow }: {
   schedule: Schedule
@@ -99,6 +123,7 @@ export default function SchedulePanel({ schedule, hasMix, save, makeNow }: {
     makeNow().then(r => setRefused(r), () => setFailed(true)).finally(() => setStarting(false))
   }
   const running = starting || schedule.now.running
+  const note = lastNote(schedule.last, running)
   const capped = schedule.now.left <= 0
   const ownTimes = times.filter(x => !(PRESET_TIMES as readonly string[]).includes(x))
 
@@ -144,6 +169,7 @@ export default function SchedulePanel({ schedule, hasMix, save, makeNow }: {
       {schedule.paused && !on && (
         <div role="status" className="rounded-xl border border-[var(--accent)] px-3 py-2 text-sm text-[var(--text)]" data-testid="mood-schedule-paused">
           <p>{t(`schedule.paused_${schedule.paused}`)}</p>
+          {schedule.paused === 'failed' && <p className="mt-1 text-xs">{reasonHint(schedule.last?.reason ?? null)}</p>}
           <div className="mt-2"><Btn primary onClick={() => toggle(true)} disabled={saving}>{t('schedule.resume')}</Btn></div>
         </div>
       )}
@@ -158,6 +184,9 @@ export default function SchedulePanel({ schedule, hasMix, save, makeNow }: {
               {PRESET_TIMES.map(x => chip(x))}
               {ownTimes.map(x => chip(x, true))}
             </div>
+            {times.length === 1 && (
+              <p className="text-xs text-[var(--muted)]" data-testid="mood-schedule-one-time">{t('schedule.one_time_hint')}</p>
+            )}
             {full ? (
               <p className="text-xs text-[var(--muted)]" data-testid="mood-schedule-full">{t('schedule.times_hint')}</p>
             ) : (
@@ -211,6 +240,10 @@ export default function SchedulePanel({ schedule, hasMix, save, makeNow }: {
 
       {on && !hasMix && !schedule.now.running && (
         <p className="text-xs text-[var(--muted)]" data-testid="mood-schedule-no-mix">{t('schedule.no_mix')}</p>
+      )}
+
+      {note && !schedule.paused && (
+        <p role="status" className="rounded-xl border border-[var(--accent)] px-3 py-2 text-sm text-[var(--text)]" data-testid="mood-schedule-last">{note}</p>
       )}
 
       <p className="text-xs text-[var(--muted)]" data-testid="mood-schedule-week">{weekLine(schedule.week)}</p>

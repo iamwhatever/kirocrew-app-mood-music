@@ -305,6 +305,27 @@ export interface Schedule {
   week: { mixes: number; played: number; credits: number | null }
   /** Make one now: a run is going, and how many are left today. */
   now: { running: boolean; left: number }
+  /** The newest mix run once it ended (check-mm2 MED-1); null before the first, or on an older backend. */
+  last: LastRun | null
+}
+
+/** How the newest mix run ended. `reason` is the backend's code (see mm2-contract.md), or null. */
+export interface LastRun {
+  kind: 'now' | 'scheduled'
+  outcome: 'made' | 'failed' | 'stopped'
+  reason: string | null
+  /** Milliseconds since the epoch, read from the ISO time. */
+  at: number
+}
+
+/** The last run, or null when any part of it cannot be read. */
+export function readLast(raw: unknown): LastRun | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const at = typeof r.at === 'string' ? Date.parse(r.at) : NaN
+  if ((r.kind !== 'now' && r.kind !== 'scheduled') || !Number.isFinite(at)) return null
+  if (r.outcome !== 'made' && r.outcome !== 'failed' && r.outcome !== 'stopped') return null
+  return { kind: r.kind, outcome: r.outcome, reason: typeof r.reason === 'string' && r.reason ? r.reason.slice(0, 80) : null, at }
 }
 
 /** At most this many times a day (the backend's hard cap too). */
@@ -350,6 +371,7 @@ export function readSchedule(raw: unknown): Schedule {
       credits: typeof week.credits === 'number' && Number.isFinite(week.credits) ? week.credits : null,
     },
     now: { running: now.running === true, left: Math.max(0, Math.min(MAKE_NOW_CAP, num(now.left, MAKE_NOW_CAP))) },
+    last: readLast(r.last),
   }
 }
 

@@ -366,7 +366,7 @@
     "changing": "Changing your mix…"
   },
   "schedule": {
-    "open": "Schedule",
+    "open": "Ready mix schedule",
     "close": "Hide schedule",
     "switch": "Ready mixes",
     "off_body": "Your DJ Bot makes a short list at the times you pick. It never plays by itself.",
@@ -395,11 +395,24 @@
     "no_mix": "No mix ready right now.",
     "refused_no_bot": "Make a DJ Bot first.",
     "failed": "Couldn't change the schedule. Try again.",
-    "paused_unopened": "I paused the ready mixes: no mix was opened 3 days in a row. Turn them back on?",
-    "paused_failed": "I paused the ready mixes: the last 3 tries failed. Turn them back on?",
+    "paused_unopened": "I paused the schedule: no mix was opened 3 days in a row.",
+    "paused_failed": "I paused the schedule: the last 3 tries did not work.",
     "resume": "Turn it back on",
     "invite": "Want a mix ready each evening?",
     "invite_yes": "Turn on a schedule",
-    "invite_no": "No thanks"
+    "invite_no": "No thanks",
+    "state_on": "On",
+    "state_off": "Off",
+    "last_failed_now": "Your mix was not made.",
+    "last_failed_scheduled": "Your scheduled mix was not made.",
+    "last_stopped": "The last mix was stopped before it was ready.",
+    "why_not_signed_in": "Kiro Crew is not signed in. Sign in, then press Make one now.",
+    "why_timeout": "The Bot took too long. Press Make one now to try again.",
+    "why_no_bot": "The DJ Bot is gone or not approved. Check the Bot card.",
+    "why_no_picks": "None of its songs could play. Press Make one now to try again.",
+    "why_bad_reply": "Its answer could not be read. Press Make one now to try again.",
+    "why_busy": "Your buddy was busy with another request. Try again in a minute.",
+    "why_other": "Check that Kiro Crew is signed in, then press Make one now.",
+    "one_time_hint": "Keep at least one time. Pick another one to remove this one."
   }
 }

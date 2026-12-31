@@ -366,7 +366,7 @@
     "changing": "Cambiando tu mezcla…"
   },
   "schedule": {
-    "open": "Horario",
+    "open": "Horario de mezclas listas",
     "close": "Ocultar horario",
     "switch": "Mezclas listas",
     "off_body": "Tu DJ Bot prepara una lista corta a las horas que elijas. Nunca reproduce solo.",
@@ -395,11 +395,24 @@
     "no_mix": "Ahora no hay ninguna mezcla lista.",
     "refused_no_bot": "Primero crea un DJ Bot.",
     "failed": "No se pudo cambiar el horario. Inténtalo de nuevo.",
-    "paused_unopened": "Pausé las mezclas: nadie abrió una en 3 días seguidos. ¿Las vuelvo a activar?",
-    "paused_failed": "Pausé las mezclas: los últimos 3 intentos fallaron. ¿Las vuelvo a activar?",
+    "paused_unopened": "Pausé el horario: nadie abrió una mezcla en 3 días seguidos.",
+    "paused_failed": "Pausé el horario: los últimos 3 intentos no funcionaron.",
     "resume": "Volver a activar",
     "invite": "¿Quieres una mezcla lista cada tarde?",
     "invite_yes": "Activar un horario",
-    "invite_no": "No, gracias"
+    "invite_no": "No, gracias",
+    "state_on": "Activado",
+    "state_off": "Desactivado",
+    "last_failed_now": "Tu mezcla no se hizo.",
+    "last_failed_scheduled": "Tu mezcla programada no se hizo.",
+    "last_stopped": "La última mezcla se detuvo antes de estar lista.",
+    "why_not_signed_in": "Kiro Crew no ha iniciado sesión. Inicia sesión y pulsa Hacer una ahora.",
+    "why_timeout": "El Bot tardó demasiado. Pulsa Hacer una ahora para intentarlo de nuevo.",
+    "why_no_bot": "El DJ Bot ya no está o no está aprobado. Mira la tarjeta del Bot.",
+    "why_no_picks": "Ninguna de sus canciones se pudo reproducir. Pulsa Hacer una ahora para intentarlo de nuevo.",
+    "why_bad_reply": "No se pudo leer su respuesta. Pulsa Hacer una ahora para intentarlo de nuevo.",
+    "why_busy": "Tu compañero estaba ocupado con otra petición. Inténtalo en un minuto.",
+    "why_other": "Comprueba que Kiro Crew ha iniciado sesión y pulsa Hacer una ahora.",
+    "one_time_hint": "Deja al menos una hora. Elige otra para poder quitar esta."
   }
 }

@@ -5,8 +5,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { t } from '../src/i18n'
-import { mixRefusal, readSchedule, type BotInfo, type MoodState, type Schedule } from '../src/api'
-import SchedulePanel, { browserZone, clockLabel, weekLine, zoneLabel } from '../src/SchedulePanel'
+import { mixRefusal, readLast, readSchedule, type BotInfo, type LastRun, type MoodState, type Schedule } from '../src/api'
+import SchedulePanel, { LAST_SHOWN_MS, browserZone, clockLabel, lastNote, reasonHint, weekLine, zoneLabel } from '../src/SchedulePanel'
 
 const mock = vi.hoisted(() => ({
   api: {
@@ -193,11 +193,82 @@ describe('the week line (L11)', () => {
   })
 })
 
+describe('the last run (check-mm2 MED-1)', () => {
+  const at = Date.UTC(2026, 11, 30, 6, 0)
+  const run = (over: Partial<LastRun> = {}): LastRun => ({ kind: 'now', outcome: 'failed', reason: 'not_signed_in', at, ...over })
+  afterEach(() => cleanup())
+
+  it('reads last field by field, and ignores one it cannot read', () => {
+    expect(readLast({ kind: 'now', outcome: 'failed', reason: 'AcpError', at: '2026-12-30T06:00:00Z' }))
+      .toEqual({ kind: 'now', outcome: 'failed', reason: 'AcpError', at })
+    expect(readLast({ kind: 'scheduled', outcome: 'made', reason: null, at: '2026-12-30T06:00:00Z' })?.reason).toBeNull()
+    expect(readLast(null)).toBeNull()
+    expect(readLast({ kind: 'later', outcome: 'failed', at: '2026-12-30T06:00:00Z' })).toBeNull()
+    expect(readLast({ kind: 'now', outcome: 'odd', at: '2026-12-30T06:00:00Z' })).toBeNull()
+    expect(readLast({ kind: 'now', outcome: 'failed', at: 'soon' })).toBeNull()
+    expect(readSchedule({ last: { kind: 'now', outcome: 'failed', reason: null, at: '2026-12-30T06:00:00Z' } }).last?.outcome).toBe('failed')
+  })
+
+  it('says a failed run did not work, and what to do', () => {
+    expect(lastNote(run(), false, at)).toBe(`${t('schedule.last_failed_now')} ${t('schedule.why_not_signed_in')}`)
+    expect(lastNote(run({ kind: 'scheduled', reason: 'timeout' }), false, at)).toBe(`${t('schedule.last_failed_scheduled')} ${t('schedule.why_timeout')}`)
+    expect(lastNote(run({ outcome: 'stopped' }), false, at)).toBe(t('schedule.last_stopped'))
+  })
+
+  it('reads a sign-in error as one, and has a general line for any other reason', () => {
+    expect(reasonHint('AcpError: Not signed in to Kiro')).toBe(t('schedule.why_not_signed_in'))
+    expect(reasonHint('AcpError')).toBe(t('schedule.why_other'))
+    expect(reasonHint(null)).toBe(t('schedule.why_other'))
+    expect(t('schedule.why_other')).toMatch(/signed in/)
+  })
+
+  it('says nothing for a run that worked, one going now, or one over a day old', () => {
+    expect(lastNote(run({ outcome: 'made' }), false, at)).toBeNull()
+    expect(lastNote(run(), true, at)).toBeNull()
+    expect(lastNote(run(), false, at + LAST_SHOWN_MS + 1)).toBeNull()
+    expect(lastNote(null, false, at)).toBeNull()
+  })
+
+  it('shows the failed run in the panel, by Make one now', () => {
+    panel({ ...ON, last: run({ at: Date.now() }) })
+    expect(screen.getByTestId('mood-schedule-last')).toHaveTextContent(t('schedule.why_not_signed_in'))
+  })
+
+  it('gives the reason when 3 failed tries paused it', () => {
+    panel({ ...OFF, paused: 'failed', last: run({ kind: 'scheduled', at: Date.now() }) })
+    const box = screen.getByTestId('mood-schedule-paused')
+    expect(box).toHaveTextContent(t('schedule.paused_failed'))
+    expect(box).toHaveTextContent(t('schedule.why_not_signed_in'))
+    // One line about it, not two.
+    expect(screen.queryByTestId('mood-schedule-last')).toBeNull()
+  })
+})
+
+describe('copy (check-mm2 LOW-4)', () => {
+  afterEach(() => cleanup())
+
+  it('the paused lines ask nothing the button does not answer', () => {
+    for (const key of ['schedule.paused_unopened', 'schedule.paused_failed']) {
+      expect(t(key)).not.toMatch(/them/)
+      expect(t(key)).not.toMatch(/\?$/)
+    }
+    expect(t('schedule.resume')).toBe('Turn it back on')
+  })
+
+  it('says why the one time left cannot be removed', () => {
+    panel(ON)
+    expect(screen.getByTestId('mood-schedule-one-time')).toHaveTextContent(t('schedule.one_time_hint'))
+    cleanup()
+    panel({ ...ON, times: ['08:00', '19:00'] })
+    expect(screen.queryByTestId('mood-schedule-one-time')).toBeNull()
+  })
+})
+
 describe('reading the schedule from the backend', () => {
   it('reads missing fields as off, one evening time, every day, bell on, 5 left', () => {
     expect(readSchedule(null)).toEqual({
       on: false, times: ['19:00'], days: 'every', bell: true, zone: '', paused: '',
-      week: { mixes: 0, played: 0, credits: null }, now: { running: false, left: 5 },
+      week: { mixes: 0, played: 0, credits: null }, now: { running: false, left: 5 }, last: null,
     })
   })
 
@@ -260,6 +331,39 @@ describe('the schedule on the page', () => {
     expect(within(card).getByTestId('mood-schedule-panel')).toBeInTheDocument()
   })
 
+  it('is a button that says whether the schedule is on', async () => {
+    await open()
+    expect(screen.getByTestId('mood-schedule-toggle').tagName).toBe('BUTTON')
+    expect(screen.getByTestId('mood-schedule-toggle')).toHaveTextContent(t('schedule.open'))
+    expect(screen.getByTestId('mood-schedule-state')).toHaveTextContent(t('schedule.state_off'))
+    cleanup()
+    api.schedule.mockResolvedValue(ON)
+    await open()
+    expect(screen.getByTestId('mood-schedule-state')).toHaveTextContent(t('schedule.state_on'))
+  })
+
+  it('says a failed scheduled run in the Bot card with the panel closed', async () => {
+    api.schedule.mockResolvedValue({ ...ON, last: { kind: 'scheduled', outcome: 'failed', reason: 'not_signed_in', at: Date.now() } })
+    await open()
+    expect(screen.getByTestId('mood-schedule-last-line')).toHaveTextContent(t('schedule.last_failed_scheduled'))
+    fireEvent.click(screen.getByTestId('mood-schedule-toggle'))
+    expect(screen.queryByTestId('mood-schedule-last-line')).toBeNull()
+    expect(screen.getByTestId('mood-schedule-last')).toBeInTheDocument()
+  })
+
+  it('a failed Make one now says so once the run ends', async () => {
+    api.runMix.mockResolvedValue({ schedule: { ...ON, now: { running: true, left: 4 } }, refused: null })
+    await open()
+    fireEvent.click(screen.getByTestId('mood-schedule-toggle'))
+    fireEvent.click(screen.getByTestId('mood-schedule-make-now'))
+    await flush()
+    expect(screen.queryByTestId('mood-schedule-last')).toBeNull()
+    api.schedule.mockResolvedValue({ ...ON, now: { running: false, left: 4 }, last: { kind: 'now', outcome: 'failed', reason: 'not_signed_in', at: Date.now() } })
+    await flush(MIX_POLL_MS)
+    await flush()
+    expect(screen.getByTestId('mood-schedule-last')).toHaveTextContent(`${t('schedule.last_failed_now')} ${t('schedule.why_not_signed_in')}`)
+  })
+
   it('is not there without a Bot, or on a backend with no schedule', async () => {
     api.bot.mockResolvedValue({ state: 'none', turns: [] })
     await open()
@@ -297,6 +401,11 @@ describe('the schedule on the page', () => {
     api.schedule.mockResolvedValue({ ...OFF, paused: 'unopened' })
     await open()
     expect(screen.getByTestId('mood-schedule-paused-line')).toHaveTextContent(t('schedule.paused_unopened'))
+    expect(screen.getByTestId('mood-schedule-paused-line')).not.toHaveTextContent(t('schedule.why_other'))
+    cleanup()
+    api.schedule.mockResolvedValue({ ...OFF, paused: 'failed', last: { kind: 'scheduled', outcome: 'failed', reason: 'not_signed_in', at: Date.now() } })
+    await open()
+    expect(screen.getByTestId('mood-schedule-paused-line')).toHaveTextContent(t('schedule.why_not_signed_in'))
   })
 
   it('Make one now waits for the run, then shows the new mix', async () => {

@@ -366,7 +366,7 @@
     "changing": "正在换歌单…"
   },
   "schedule": {
-    "open": "定时",
+    "open": "定时歌单",
     "close": "收起定时",
     "switch": "定时歌单",
     "off_body": "你的 DJ Bot 会在你选的时间备好一小组歌。它从不自己播放。",
@@ -395,11 +395,24 @@
     "no_mix": "现在没有备好的歌单。",
     "refused_no_bot": "请先做一个 DJ Bot。",
     "failed": "没能改好定时，请再试一次。",
-    "paused_unopened": "我暂停了定时歌单：连续 3 天都没有人打开。要重新打开吗？",
-    "paused_failed": "我暂停了定时歌单：最近 3 次都没做成。要重新打开吗？",
+    "paused_unopened": "我暂停了定时：连续 3 天都没有人打开歌单。",
+    "paused_failed": "我暂停了定时：最近 3 次都没做成。",
     "resume": "重新打开",
     "invite": "想每天晚上都有一组备好的歌吗？",
     "invite_yes": "打开定时",
-    "invite_no": "不用了"
+    "invite_no": "不用了",
+    "state_on": "已打开",
+    "state_off": "已关闭",
+    "last_failed_now": "这次歌单没做成。",
+    "last_failed_scheduled": "定时歌单没做成。",
+    "last_stopped": "上一组歌单在做好之前被停了。",
+    "why_not_signed_in": "Kiro Crew 还没登录。请先登录，再点“现在做一组”。",
+    "why_timeout": "Bot 用时太长。点“现在做一组”再试一次。",
+    "why_no_bot": "DJ Bot 不在了，或还没被批准。请看 Bot 卡片。",
+    "why_no_picks": "它选的歌都放不了。点“现在做一组”再试一次。",
+    "why_bad_reply": "没能读懂它的回答。点“现在做一组”再试一次。",
+    "why_busy": "你的伙伴正在忙别的请求。过一分钟再试。",
+    "why_other": "请确认 Kiro Crew 已登录，再点“现在做一组”。",
+    "one_time_hint": "至少要留一个时间。先选另一个，才能去掉这个。"
   }
 }
