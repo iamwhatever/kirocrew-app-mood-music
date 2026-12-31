@@ -10003,11 +10003,18 @@ function MoodMusicPage() {
 		if (viaBot && bot?.state === "ready") {
 			const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => void 0) : void 0;
 			const extra = extraBeforeRef.current;
-			extraBeforeRef.current = [];
-			if (extra.length && mixChangeRef.current) mixChangeRef.current.message = message;
 			const before = [...beforeLines(conversation(withBotTurns(read, bot.turns))), ...extra];
-			const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0);
+			const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0).catch((e) => {
+				extraBeforeRef.current = [];
+				throw e;
+			});
 			if (id) {
+				extraBeforeRef.current = [];
+				if (extra.length && mixChangeRef.current) mixChangeRef.current = {
+					...mixChangeRef.current,
+					message,
+					sent: message
+				};
 				lastAskRef.current = message;
 				lastShownRef.current = shown;
 				setPending({
@@ -10026,8 +10033,13 @@ function MoodMusicPage() {
 		if (extraBeforeRef.current.length) {
 			const extra = extraBeforeRef.current;
 			extraBeforeRef.current = [];
+			const bare = message;
 			message = `${message}\n\n${extra.map((l) => l.text).join("\n")}`;
-			if (mixChangeRef.current) mixChangeRef.current.message = message;
+			if (mixChangeRef.current) mixChangeRef.current = {
+				...mixChangeRef.current,
+				message: bare,
+				sent: message
+			};
 		}
 		const known = slotRef.current ?? (await moodApi.openSlot()).key;
 		const before = await moodApi.getSlot(known).catch(() => void 0);
@@ -10236,13 +10248,15 @@ function MoodMusicPage() {
 					return;
 				}
 				if (turn.status !== "done" || !turn.reply) {
-					const again = turn.message || lastAskRef.current;
-					if (!again) {
+					const asked = turn.message || lastAskRef.current;
+					if (!asked) {
 						setError(turn.reason || "unknown");
 						return;
 					}
 					const change = mixChangeRef.current;
-					if (change && change.message === again) extraBeforeRef.current = change.before;
+					const changing = !!change && change.sent === asked;
+					if (changing && change) extraBeforeRef.current = change.before;
+					const again = changing && change ? change.message : asked;
 					run(() => ask(again, pending.text, pending.memoryIds, void 0, pending.say));
 					return;
 				}
@@ -10377,9 +10391,12 @@ function MoodMusicPage() {
 			});
 			queueMemoryRef.current = turn.memoryIds;
 			const change = mixChangeRef.current;
-			if (change && change.message === lastAskRef.current) {
+			if (change && change.sent === lastAskRef.current) {
 				mixChangeRef.current = null;
 				doneWithMix(change.id);
+				moodApi.mixSeen(change.id, true).then(() => moodApi.schedule()).then((s) => {
+					if (s) setSchedule(s);
+				});
 			}
 			if (playsOn) setHeld((h) => before ?? h);
 			setState(await moodApi.state());
@@ -10975,7 +10992,8 @@ function MoodMusicPage() {
 		mixChangeRef.current = {
 			id: m.id,
 			before,
-			message: ""
+			message: "",
+			sent: ""
 		};
 		let sent = false;
 		send("say", t(`mix.ask_${change}`), () => {
@@ -11021,10 +11039,11 @@ function MoodMusicPage() {
 		const again = lastAskRef.current;
 		if (!again) return;
 		const change = mixChangeRef.current;
-		const changing = !!change && change.message === again;
+		const changing = !!change && change.sent === again;
 		if (changing && change) extraBeforeRef.current = change.before;
 		const viaBot = changing || lastViaBotRef.current;
-		run(() => ask(again, lastShownRef.current, [], void 0, void 0, void 0, viaBot));
+		const message = changing && change ? change.message : again;
+		run(() => ask(message, lastShownRef.current, [], void 0, void 0, void 0, viaBot));
 	};
 	const stopAndRetry = () => {
 		const key = slotRef.current;

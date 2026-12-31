@@ -281,9 +281,11 @@ export default function MoodMusicPage() {
   const [inviteHidden, setInviteHidden] = useState(() => readLocal(INVITE_KEY) === 'no')
   // The ready mix as the earlier conversation of a change chip's Bot turn.
   const extraBeforeRef = useRef<BeforeLine[]>([])
-  // A change chip's turn out: the mix it changes, that mix as `before`, and the
-  // request it sent. The mix is done only once that turn's list lands (check-mm2 MED-2).
-  const mixChangeRef = useRef<{ id: string; before: BeforeLine[]; message: string } | null>(null)
+  // A change chip's turn out: the mix it changes, that mix as `before`, the bare
+  // request, and the message last sent for it (the request, or in the chat the
+  // request with the mix). The mix is done only once that turn's list lands
+  // (check-mm2 MED-2). A resend starts from `message`, so the mix goes once (check-mm2b LOW-1).
+  const mixChangeRef = useRef<{ id: string; before: BeforeLine[]; message: string; sent: string } | null>(null)
   const [changingMix, setChangingMix] = useState('')
   const [droppedAll, setDroppedAll] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
@@ -503,11 +505,14 @@ export default function MoodMusicPage() {
       const read = slotRef.current ? await moodApi.getSlot(slotRef.current).catch(() => undefined) : undefined
       // A Bot turn starts fresh: it gets the newest lines of the conversation the page shows.
       const extra = extraBeforeRef.current
-      extraBeforeRef.current = []
-      if (extra.length && mixChangeRef.current) mixChangeRef.current.message = message
       const before = [...beforeLines(conversation(withBotTurns(read, bot.turns))), ...extra]
+      // The mix stays in extraBeforeRef until the Bot took the turn: a turn it
+      // refuses goes to the chat below, with the mix in the message.
       const id = await moodApi.botAsk(message, before, read?.messages?.length ?? 0)
+        .catch((e: unknown) => { extraBeforeRef.current = []; throw e })
       if (id) {
+        extraBeforeRef.current = []
+        if (extra.length && mixChangeRef.current) mixChangeRef.current = { ...mixChangeRef.current, message, sent: message }
         lastAskRef.current = message
         lastShownRef.current = shown
         setPending({ momentId: momentRef.current, baseline: '', memoryIds, text: shown, ...(say ? { say } : {}), bot: id })
@@ -521,8 +526,9 @@ export default function MoodMusicPage() {
       // `before`: the mix goes in the message instead.
       const extra = extraBeforeRef.current
       extraBeforeRef.current = []
+      const bare = message
       message = `${message}\n\n${extra.map(l => l.text).join('\n')}`
-      if (mixChangeRef.current) mixChangeRef.current.message = message
+      if (mixChangeRef.current) mixChangeRef.current = { ...mixChangeRef.current, message: bare, sent: message }
     }
     const known = slotRef.current ?? (await moodApi.openSlot()).key
     // The reply already in the slot, so the poll waits for a NEW one.
@@ -721,11 +727,13 @@ export default function MoodMusicPage() {
         if (turn.status !== 'done' || !turn.reply) {
           // Timed out, refused or lost: the same request goes to the chat, as without a Bot.
           // A turn lost across a reload or a restart: the backend kept its request.
-          const again = turn.message || lastAskRef.current
-          if (!again) { setError(turn.reason || 'unknown'); return }
-          // A change chip's turn: the chat gets the mix too.
+          const asked = turn.message || lastAskRef.current
+          if (!asked) { setError(turn.reason || 'unknown'); return }
+          // A change chip's turn: the chat gets the bare request with the mix once.
           const change = mixChangeRef.current
-          if (change && change.message === again) extraBeforeRef.current = change.before
+          const changing = !!change && change.sent === asked
+          if (changing && change) extraBeforeRef.current = change.before
+          const again = changing && change ? change.message : asked
           void run(() => ask(again, pending.text, pending.memoryIds, undefined, pending.say))
           return
         }
@@ -841,9 +849,14 @@ export default function MoodMusicPage() {
         source, moment_id: momentId || undefined, mood_tags: parsed.moodTags, picks: checked.picks,
       })
       queueMemoryRef.current = turn.memoryIds
-      // A change chip's list landed: the ready mix it changed is done now.
+      // A change chip's list landed: the ready mix it changed is done now, here
+      // and on the backend, as Play does, so no other browser shows it again (check-mm2b LOW-2).
       const change = mixChangeRef.current
-      if (change && change.message === lastAskRef.current) { mixChangeRef.current = null; doneWithMix(change.id) }
+      if (change && change.sent === lastAskRef.current) {
+        mixChangeRef.current = null
+        doneWithMix(change.id)
+        void moodApi.mixSeen(change.id, true).then(() => moodApi.schedule()).then(s => { if (s) setSchedule(s) })
+      }
       if (playsOn) setHeld(h => before ?? h)
       setState(await moodApi.state())
       setCurrentId(playsOn ? playing : next[0]?.id ?? null)
@@ -1381,7 +1394,7 @@ export default function MoodMusicPage() {
     if (!m || working) return
     const before: BeforeLine[] = [{ who: 'buddy', text: t('mix.before', { songs: m.songs.map(s => (s.artist ? `${s.title} - ${s.artist}` : s.title)).join('; ') }) }]
     extraBeforeRef.current = before
-    mixChangeRef.current = { id: m.id, before, message: '' }
+    mixChangeRef.current = { id: m.id, before, message: '', sent: '' }
     let sent = false
     send('say', t(`mix.ask_${change}`), () => { sent = true })
     if (!sent) { extraBeforeRef.current = []; mixChangeRef.current = null; return }
@@ -1406,11 +1419,12 @@ export default function MoodMusicPage() {
     if (!again) return
     // Asking a change chip's turn again: the mix goes along as `before` again.
     const change = mixChangeRef.current
-    const changing = !!change && change.message === again
+    const changing = !!change && change.sent === again
     if (changing && change) extraBeforeRef.current = change.before
-    // A change turn goes to the Bot again, with the mix as `before`.
+    // A change turn goes to the Bot again, with the bare request and the mix as `before`.
     const viaBot = changing || lastViaBotRef.current
-    void run(() => ask(again, lastShownRef.current, [], undefined, undefined, undefined, viaBot))
+    const message = changing && change ? change.message : again
+    void run(() => ask(message, lastShownRef.current, [], undefined, undefined, undefined, viaBot))
   }
 
   const stopAndRetry = () => {
